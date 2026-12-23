@@ -1499,3 +1499,8 @@ main.has-bottom-nav { padding-bottom: calc(76px + env(safe-area-inset-bottom)); 
 .day-tabs { margin: 6px 0 8px; }
 #view-plan { padding-left: 16px; padding-right: 16px; box-sizing: border-box; }
 #view-plan .week-grid { margin-right: -16px; padding-right: 16px; scroll-padding-left: 0; }
+
+/* v14: tüm haftaya öğle */
+.week-lunch-btn { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 6px 12px; border-radius: 999px;
+  border: 1px dashed var(--color-accent); background: var(--color-surface); color: var(--color-accent); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.week-lunch-btn.is-on { border-style: solid; color: var(--color-text-muted); border-color: var(--color-border); }

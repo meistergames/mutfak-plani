@@ -1039,6 +1039,13 @@ function renderResults() {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8M4 9V3M12 21v-10M12 7V3M20 21v-6M20 11V3M1.5 13h5M9.5 7h5M17.5 15h5"/></svg></button>
     </div>`;
   planPanel.appendChild(bar);
+  const allLunch = r.plan.every((d) => state.extras.lunches[d.day]);
+  const weekLunch = el('button', 'week-lunch-btn' + (allLunch ? ' is-on' : ''),
+    allLunch ? `✕ ${t('Haftanın öğle yemeklerini kaldır')}` : `☀️ ${t('Tüm haftaya öğle yemeği ekle')}`);
+  weekLunch.type = 'button';
+  weekLunch.setAttribute('data-testid', 'button-week-lunch');
+  weekLunch.addEventListener('click', toggleWeekLunches);
+  planPanel.appendChild(weekLunch);
   bar.querySelector('#pb-regen').addEventListener('click', () => $('#btn-regen').click());
   bar.querySelector('#pb-settings').addEventListener('click', () => $('#btn-edit-setup').click());
 
@@ -1140,13 +1147,14 @@ function renderResults() {
     if (day.breakfast) card.appendChild(mkMeal(t('Kahvaltı'), day.breakfast, 'is-breakfast'));
     if (day.lunchbox) card.appendChild(mkMeal(t('Beslenme (iş/okul)'), day.lunchbox, 'is-lunchbox'));
     const surpriseBadge = day.surprise ? `<span class="surprise-badge">${cuisineName(day.surprise.cuisine)}</span>` : '';
+    /* Öğle: kahvaltı ile akşam arasında */
+    if (state.extras.lunches[day.day]) {
+      card.appendChild(mkMeal(t('Öğle'), state.extras.lunches[day.day], 'is-lunch'));
+    }
     card.appendChild(mkMeal(t('Akşam'), dinner.recipe, 'is-dinner', surpriseBadge));
     const sides = sidesFor(dinner.recipe, i);
     card.appendChild(el('div', 'sides-line', `<span class="meal-label">${t('Yanına')}</span> ${sides.map((x) => `<span class="side-chip">${t(x)}</span>`).join('')}`));
 
-    if (state.extras.lunches[day.day]) {
-      card.appendChild(mkMeal(t('Öğle'), state.extras.lunches[day.day], 'is-lunch'));
-    }
     if (state.extras.desserts[day.day]) {
       card.appendChild(mkMeal(t('Tatlı'), state.extras.desserts[day.day], 'is-dessert'));
     }
@@ -1306,6 +1314,30 @@ function scrollToDay(i, smooth) {
   state.dayIndex = i;
   grid.scrollTo({ left: grid.children[i].offsetLeft - grid.offsetLeft, behavior: smooth ? 'smooth' : 'auto' });
   markDayTab();
+}
+function pickExtra(kind) {
+  const pr = state.planResult;
+  const pool = kind === 'lunches' ? pr.pools.lunches : pr.pools.desserts;
+  if (!pool.length) return null;
+  const used = Object.values(state.extras[kind]);
+  let candidates = pool.filter((r) => !used.includes(r));
+  if (!candidates.length) candidates = pool;
+  return weightedPick(candidates, (x) => cuisineWeight(x.cuisine, state) * seasonFactor(x, state) * diabetesFactor(x, state) * liverFactor(x, state));
+}
+/* Tüm haftaya öğle yemeği ekle / hepsini kaldır */
+function toggleWeekLunches() {
+  const pr = state.planResult;
+  const days = pr.plan.map((d) => d.day);
+  if (days.every((d) => state.extras.lunches[d])) {
+    state.extras.lunches = {};
+    toast(t('Haftanın öğle yemekleri kaldırıldı.'));
+  } else {
+    if (!pr.pools.lunches.length) { toast(t('Seçimlerinizle uygun öğle yemeği kalmadı (eleme çok kısıtlayıcı).')); return; }
+    days.forEach((d) => { if (!state.extras.lunches[d]) state.extras.lunches[d] = pickExtra('lunches'); });
+    toast(t('Haftanın her gününe öğle yemeği eklendi. Malzemeler alışveriş listesine eklendi.'));
+  }
+  renderResults();
+  saveState();
 }
 function toggleExtra(kind, dayName) {
   const pr = state.planResult;

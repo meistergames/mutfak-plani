@@ -601,3 +601,11 @@ Object.assign(window.I18N.de.ui, {
   "Ayrıntılar ve notlar": "Details und Hinweise",
   "Önce haftalık planınızı oluşturun.": "Erstellen Sie zuerst Ihren Wochenplan.",
 });
+
+/* ---- v14: haftalık öğle ---- */
+Object.assign(window.I18N.de.ui, {
+  "Haftanın öğle yemeklerini kaldır": "Mittagessen der Woche entfernen",
+  "Tüm haftaya öğle yemeği ekle": "Mittagessen für die ganze Woche",
+  "Haftanın öğle yemekleri kaldırıldı.": "Die Mittagessen der Woche wurden entfernt.",
+  "Haftanın her gününe öğle yemeği eklendi. Malzemeler alışveriş listesine eklendi.": "Für jeden Tag wurde ein Mittagessen hinzugefügt. Die Zutaten stehen auf der Einkaufsliste.",
+});
