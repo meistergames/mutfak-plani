@@ -955,6 +955,40 @@ function tagPill(tag) {
   return label ? `<span class="tag t-${tag}">${label}</span>` : '';
 }
 
+/* ---------- v12: tam tahıl ipucu, yanına önerileri, günlük yürüyüş/su ---------- */
+const WHOLEGRAIN = {
+  'makarna': 'tam buğday (Vollkorn) önerilir', 'erişte': 'tam buğday (Vollkorn) önerilir',
+  'ekmek': 'tam tahıllı (Vollkorn) önerilir', 'brötchen': 'tam tahıllı (Vollkorn) önerilir',
+  'tortilla': 'tam buğday (Vollkorn) önerilir', 'un': 'tam buğday unu önerilir',
+  'pirinç': 'esmer pirinç (Naturreis) önerilir',
+};
+function wholegrainHint(name) {
+  if (!state.diet.liver && !state.diet.diabetes) return '';
+  return WHOLEGRAIN[name] ? ` <em class="wg-hint">(${t(WHOLEGRAIN[name])})</em>` : '';
+}
+function sidesFor(recipe, dayIdx) {
+  const names = recipe.ingredients.map(([n]) => n);
+  const tg = (x) => recipe.tags.includes(x);
+  const out = [];
+  const add = (x) => { if (!out.includes(x)) out.push(x); };
+  if (tg('corba')) { if (!names.includes('ekmek')) add('Tam tahıllı ekmek'); add('Mevsim salatası'); }
+  else if (tg('balik')) { add('Roka salatası'); add('Limon dilimi'); }
+  else if (tg('baklagil')) { if (!names.includes('bulgur') && !names.includes('pirinç')) add('Bulgur pilavı'); if (!names.includes('yoğurt')) add('Cacık'); else add('Mevsim salatası'); }
+  else if (tg('makarna')) { add('Yeşil salata'); }
+  else if (tg('etli') || tg('tavuk')) { add('Mevsim salatası'); if (!names.includes('yoğurt')) add('Yoğurt veya ayran'); }
+  else { if (!names.includes('yoğurt')) add('Yoğurt'); add('Mevsim salatası'); }
+  const sweets = state.diet.diabetes
+    ? ['1 hurma + birkaç ceviz', 'Bir avuç ceviz veya badem', 'Az şekerli meyve (elma, armut, çilek)', 'Yoğurt üstüne tarçın']
+    : ['2–3 hurma', 'Bir avuç ceviz', 'Mevsim meyvesi', 'Birkaç kuru kayısı veya incir'];
+  add(sweets[dayIdx % sweets.length]);
+  return out.slice(0, 3);
+}
+function wellnessLine() {
+  const walk = state.diet.diabetes ? t('Akşam yemeğinden sonra 15 dk yürüyüş')
+    : state.diet.liver ? t('30–45 dk tempolu yürüyüş') : t('30 dk yürüyüş');
+  return `<div class="wellness-line" data-testid="text-wellness">🚶 ${walk} · 💧 ${t('1,5–2 L su')}</div>`;
+}
+
 function renderResults() {
   const r = state.planResult;
   if (!r) return;
@@ -1014,8 +1048,20 @@ function renderResults() {
   if (state.diet.athlete) notes.push(tFmt('Sporcu modu: haftanın {n} akşam yemeği protein ağırlıklı (et, tavuk, balık, baklagil).', { n: r.proteinCount }));
   if (state.diet.light) notes.push(tFmt('Diyet modu: haftanın {n} akşam yemeği hafif (sebze, çorba, balık) ağırlıklı.', { n: r.lightCount }));
   if (r.pools && r.pools.dietWideCuisine) notes.push(t('Seçili mutfakta yeterli uygun tarif olmadığı için tüm mutfaklardan seçim yapıldı.'));
+  notes.push(t('Yürüyüş ve su önerileri geneldir; doktor sıvı kısıtlaması veya hareket sınırı verdiyse ona uyun.'));
   if (notes.length) planPanel.appendChild(el('p', 'step-hint', notes.join(' ')));
 
+  /* Günler: soldan sağa kaydırmalı kartlar + gün sekmeleri */
+  const dayTabs = el('div', 'day-tabs');
+  dayTabs.setAttribute('role', 'tablist');
+  r.plan.forEach((day, i) => {
+    const b = el('button', 'day-tab', DAY_SHORT[state.lang][i]);
+    b.type = 'button';
+    b.setAttribute('data-testid', `button-daytab-${i}`);
+    b.addEventListener('click', () => scrollToDay(i, true));
+    dayTabs.appendChild(b);
+  });
+  planPanel.appendChild(dayTabs);
   const grid = el('div', 'week-grid');
   r.plan.forEach((day, i) => {
     const bScale = r.homeScale != null ? r.homeScale : r.scale;
@@ -1056,6 +1102,8 @@ function renderResults() {
     if (day.lunchbox) card.appendChild(mkMeal(t('Beslenme (iş/okul)'), day.lunchbox, 'is-lunchbox'));
     const surpriseBadge = day.surprise ? `<span class="surprise-badge">${cuisineName(day.surprise.cuisine)}</span>` : '';
     card.appendChild(mkMeal(t('Akşam'), dinner.recipe, 'is-dinner', surpriseBadge));
+    const sides = sidesFor(dinner.recipe, i);
+    card.appendChild(el('div', 'sides-line', `<span class="meal-label">${t('Yanına')}</span> ${sides.map((x) => `<span class="side-chip">${t(x)}</span>`).join('')}`));
 
     if (state.extras.lunches[day.day]) {
       card.appendChild(mkMeal(t('Öğle'), state.extras.lunches[day.day], 'is-lunch'));
@@ -1100,10 +1148,22 @@ function renderResults() {
       extraRow.appendChild(stepper);
     }
     card.appendChild(extraRow);
+    card.insertAdjacentHTML('beforeend', wellnessLine());
 
     grid.appendChild(card);
   });
   planPanel.appendChild(grid);
+  grid.addEventListener('scroll', () => {
+    clearTimeout(grid._t);
+    grid._t = setTimeout(() => {
+      const w = grid.firstElementChild ? grid.firstElementChild.offsetWidth : 1;
+      const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+      const idx = Math.round(grid.scrollLeft / (w + gap));
+      if (idx !== state.dayIndex) { state.dayIndex = Math.max(0, Math.min(6, idx)); markDayTab(); }
+    }, 80);
+  });
+  if (state.dayIndex == null) state.dayIndex = (new Date().getDay() + 6) % 7; /* bugün (Pzt=0) */
+  requestAnimationFrame(() => scrollToDay(state.dayIndex, false));
 
   /* ---------- ALIŞVERİŞ PANELİ ---------- */
   const shopPanel = $('#panel-shopping');
@@ -1129,7 +1189,7 @@ function renderResults() {
       row.innerHTML = `
         <label for="${id}">
           <input type="checkbox" id="${id}"${it.checked ? ' checked' : ''}>
-          <span class="shop-item-name">${tIng(it.name)}<span class="shop-item-qty"> — ${fmtQty(it)}</span></span>
+          <span class="shop-item-name">${tIng(it.name)}${wholegrainHint(it.name)}<span class="shop-item-qty"> — ${fmtQty(it)}</span></span>
         </label>
         <span class="shop-item-meta">${it.real ? `<span class="price-badge is-real" title="${t('Open Prices topluluk verisi, ')}${fmtDate(it.date)}">${t('gerçek')} ${fmtDate(it.date)}</span>` : `<span class="price-badge">${t('tahmini')}</span>`}</span>
         <span class="shop-item-price">${fmtEur(it.price)}</span>`;
@@ -1190,6 +1250,24 @@ function renderResults() {
 }
 
 /* ---------- Öğle / tatlı ekleme ---------- */
+const DAY_SHORT = {
+  tr: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'],
+  de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+  en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+};
+function markDayTab() {
+  document.querySelectorAll('.day-tab').forEach((b, i) => {
+    b.classList.toggle('is-on', i === state.dayIndex);
+    b.setAttribute('aria-selected', i === state.dayIndex ? 'true' : 'false');
+  });
+}
+function scrollToDay(i, smooth) {
+  const grid = document.querySelector('.week-grid');
+  if (!grid || !grid.children[i]) return;
+  state.dayIndex = i;
+  grid.scrollTo({ left: grid.children[i].offsetLeft - grid.offsetLeft, behavior: smooth ? 'smooth' : 'auto' });
+  markDayTab();
+}
 function toggleExtra(kind, dayName) {
   const pr = state.planResult;
   if (state.extras[kind][dayName]) {
@@ -1264,7 +1342,7 @@ function openModal(recipe, ctx) {
       const ing = ING[name];
       const q = roundQty(qty * (isSpecial ? 1 : scale), ing.unit);
       const unit = ing.unit === 'g' ? 'g' : tUnit(ing.unit);
-      return `<li><span>${tIng(name)}</span><span>${q} ${unit}</span></li>`;
+      return `<li><span>${tIng(name)}${wholegrainHint(name)}</span><span>${q} ${unit}</span></li>`;
     }).join('')}</ul>
     ${diabetesBlock(recipe)}
     ${liverBlock(recipe)}
