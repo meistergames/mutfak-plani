@@ -539,3 +539,19 @@ Object.assign(window.I18N.de.ui, {
   R["kakaolu-yogurt"] = { name: "Kakao-Walnuss-Joghurt", steps: ["Joghurt mit Kakao und Zimt glatt rühren.", "Auf Schalen verteilen.", "Mit gehackten Walnüssen bestreuen und kalt servieren."] };
 })(window.I18N.de.recipes);
 window.I18N.de.tags = Object.assign(window.I18N.de.tags || {}, { diyabet: 'Ohne Zucker' });
+
+/* ---- v11: karaciğer dostu ---- */
+Object.assign(window.I18N.de.ui, {
+  "Karaciğer dostu (Akdeniz tipi, işlenmiş et ve şeker yok)": "Leberfreundlich (mediterran, ohne Wurstwaren und Zucker)",
+  "Balık omega-3 kaynağıdır; haftada 2 kez balık önerilir.": "Fisch liefert Omega-3; zweimal pro Woche Fisch wird empfohlen.",
+  "Baklagiller lif ve bitkisel protein sağlar, karaciğer dostu beslenmenin temelidir.": "Hülsenfrüchte liefern Ballaststoffe und pflanzliches Eiweiß – eine Basis leberfreundlicher Ernährung.",
+  "Kırmızı eti haftada 1–2 kezle sınırlayın ve yağsız kısımları seçin.": "Rotes Fleisch auf 1–2 Mal pro Woche begrenzen und magere Stücke wählen.",
+  "Tereyağı yerine zeytinyağı kullanın.": "Olivenöl statt Butter verwenden.",
+  "Krema yerine süzme yoğurt kullanabilirsiniz.": "Statt Sahne können Sie griechischen Joghurt verwenden.",
+  "Kızartmak yerine fırında, ızgarada veya haşlayarak pişirin.": "Statt frittieren lieber backen, grillen oder kochen.",
+  "Beyaz ekmek, pirinç ve makarna yerine tam tahıllı olanları seçin.": "Vollkornvarianten statt Weißbrot, weißem Reis und Nudeln wählen.",
+  "Bu yemek karaciğer dostu beslenmeye uygundur.": "Dieses Gericht passt zu einer leberfreundlichen Ernährung.",
+  "Karaciğer dostu öneriler": "Leberfreundliche Tipps",
+  "Genel Akdeniz tipi beslenme önerileridir. Tuz veya protein sınırı gibi özel kısıtlamalar için doktorunuzun önerisi önceliklidir.": "Allgemeine Empfehlungen nach mediterraner Ernährung. Bei besonderen Einschränkungen wie Salz- oder Eiweißgrenzen hat die ärztliche Empfehlung Vorrang.",
+  "Karaciğer dostu mod: işlenmiş et ve şekerli tarifler çıkarıldı; balık, baklagil, sebze ve zeytinyağlılara öncelik verildi. Bu hafta: {r} gün kırmızı et, {f} gün balık.": "Leberfreundlicher Modus: Wurstwaren und zuckerhaltige Rezepte wurden entfernt; Fisch, Hülsenfrüchte, Gemüse und Olivenöl-Gerichte bevorzugt. Diese Woche: {r} Tage rotes Fleisch, {f} Tage Fisch.",
+});

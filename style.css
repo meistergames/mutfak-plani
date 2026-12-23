@@ -1413,3 +1413,7 @@
 .diabetes-box { background: var(--color-blue-soft); border-radius: var(--radius-md); padding: 10px 12px; margin: 12px 0; }
 .diabetes-box p { margin: 4px 0; font-size: var(--text-sm); }
 .diabetes-carbs { font-size: var(--text-base) !important; }
+
+/* v11: karaciğer dostu */
+.liver-box { background: var(--color-olive-soft); border-radius: var(--radius-md); padding: 10px 12px; margin: 12px 0; }
+.liver-box p { margin: 4px 0; font-size: var(--text-sm); }

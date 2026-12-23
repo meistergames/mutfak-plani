@@ -537,3 +537,19 @@ Object.assign(window.I18N.en.ui, {
   R["kakaolu-yogurt"] = { name: "Cocoa Walnut Yogurt", steps: ["Stir the yogurt with cocoa and cinnamon until smooth.", "Divide into bowls.", "Sprinkle with chopped walnuts and serve cold."] };
 })(window.I18N.en.recipes);
 window.I18N.en.tags = Object.assign(window.I18N.en.tags || {}, { diyabet: 'Sugar-free' });
+
+/* ---- v11: karaciğer dostu ---- */
+Object.assign(window.I18N.en.ui, {
+  "Karaciğer dostu (Akdeniz tipi, işlenmiş et ve şeker yok)": "Liver-friendly (Mediterranean, no processed meat or sugar)",
+  "Balık omega-3 kaynağıdır; haftada 2 kez balık önerilir.": "Fish provides omega-3; fish twice a week is recommended.",
+  "Baklagiller lif ve bitkisel protein sağlar, karaciğer dostu beslenmenin temelidir.": "Legumes provide fibre and plant protein – a basis of liver-friendly eating.",
+  "Kırmızı eti haftada 1–2 kezle sınırlayın ve yağsız kısımları seçin.": "Limit red meat to 1–2 times a week and choose lean cuts.",
+  "Tereyağı yerine zeytinyağı kullanın.": "Use olive oil instead of butter.",
+  "Krema yerine süzme yoğurt kullanabilirsiniz.": "You can use strained yogurt instead of cream.",
+  "Kızartmak yerine fırında, ızgarada veya haşlayarak pişirin.": "Bake, grill or boil instead of frying.",
+  "Beyaz ekmek, pirinç ve makarna yerine tam tahıllı olanları seçin.": "Choose wholegrain instead of white bread, rice and pasta.",
+  "Bu yemek karaciğer dostu beslenmeye uygundur.": "This dish suits liver-friendly eating.",
+  "Karaciğer dostu öneriler": "Liver-friendly tips",
+  "Genel Akdeniz tipi beslenme önerileridir. Tuz veya protein sınırı gibi özel kısıtlamalar için doktorunuzun önerisi önceliklidir.": "General Mediterranean-style advice. For specific limits such as salt or protein, your doctor's advice comes first.",
+  "Karaciğer dostu mod: işlenmiş et ve şekerli tarifler çıkarıldı; balık, baklagil, sebze ve zeytinyağlılara öncelik verildi. Bu hafta: {r} gün kırmızı et, {f} gün balık.": "Liver-friendly mode: processed meat and sugary recipes were removed; fish, legumes, vegetables and olive-oil dishes were preferred. This week: {r} days red meat, {f} days fish.",
+});
