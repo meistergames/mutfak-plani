@@ -1504,3 +1504,11 @@ main.has-bottom-nav { padding-bottom: calc(76px + env(safe-area-inset-bottom)); 
 .week-lunch-btn { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 6px 12px; border-radius: 999px;
   border: 1px dashed var(--color-accent); background: var(--color-surface); color: var(--color-accent); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
 .week-lunch-btn.is-on { border-style: solid; color: var(--color-text-muted); border-color: var(--color-border); }
+
+/* v15: hafta iskeleti */
+.left-badge, .cook-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-family: var(--font-body); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
+.left-badge { background: var(--color-surface-offset); color: var(--color-text-muted); }
+.cook-badge { background: var(--color-accent-soft); color: var(--color-accent); }
+.meal-card.is-left { border-style: dashed; }
+.side-chip.is-recipe { font: inherit; font-size: var(--text-xs); font-weight: 600; background: var(--color-accent-soft); color: var(--color-text); cursor: pointer; padding: 6px 11px; }
+.batch-note { background: var(--color-accent-soft); border-radius: var(--radius-md); padding: 8px 12px; font-size: var(--text-sm); }

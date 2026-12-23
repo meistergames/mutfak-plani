@@ -607,3 +607,43 @@ Object.assign(window.I18N.en.ui, {
   "Haftanın öğle yemekleri kaldırıldı.": "This week's lunches were removed.",
   "Haftanın her gününe öğle yemeği eklendi. Malzemeler alışveriş listesine eklendi.": "A lunch was added to every day. Ingredients were added to the shopping list.",
 });
+
+/* ---- v15: hafta iskeleti ---- */
+Object.assign(window.I18N.en.ui, {
+  "Yumurta / omlet": "Eggs / omelette",
+  "Menemen": "Menemen",
+  "Tost": "Toasted sandwich",
+  "Belegtes Brötchen": "Filled bread roll",
+  "Poğaça / börek": "Poğaça / börek",
+  "Klasik kahvaltı sofrası": "Classic breakfast spread",
+  "Simit": "Simit",
+  "Tatlı / yulaf": "Sweet / oats",
+  "Kahvaltıda ne yersiniz?": "What do you eat for breakfast?",
+  "hazır": "ready",
+  "dünden kalan": "leftovers",
+  "2 günlük pişir": "cook for 2 days",
+  "yarın öğlene de yeter": "enough for tomorrow's lunch",
+  "Bu hafta {n} akşam yemek pişiyor, diğer akşamlar kalan yeniyor. Kalanı 2 saat içinde buzdolabına koyun, ertesi gün iyice ısıtın.": "This week you cook on {n} evenings and eat leftovers on the others. Refrigerate leftovers within 2 hours and reheat thoroughly the next day.",
+  "Tutar tariflerin ve yan yemeklerin malzemesidir; içecek, meyve ve atıştırmalık dahil değildir.": "The amount covers ingredients for dishes and sides; drinks, fruit and snacks are not included.",
+  "Dün pişti. Sıcak yenen bir yemekse iyice ısıtın. Aşağıdaki miktar bu öğünün payıdır.": "Cooked yesterday. Reheat hot dishes thoroughly. The amounts below are this meal's share.",
+  "Miktarlar {n} öğün içindir. Kalanı 2 saat içinde buzdolabına koyun.": "Amounts are for {n} meals. Refrigerate leftovers within 2 hours.",
+  "Seçimlerinizle (mutfaklar + elemeler) 5 ayrı akşam yemeği kalmadı. Mutfak ekleyin veya bazı elemeleri kaldırın.": "With your selection (cuisines + exclusions) fewer than 5 distinct dinners remain. Add cuisines or remove some exclusions.",
+});
+window.I18N.en.ing['yufka'] = "yufka pastry";
+window.I18N.en.meals.side = "Side dish";
+Object.assign(window.I18N.en.recipes, {
+  "omlet": { name: "Cheese Omelette", steps: ["Whisk the eggs with the milk.", "Melt the butter in a pan and pour in the eggs.", "Crumble the cheese on top.", "Cook over low heat, fold and serve with bread."] },
+  "kasarli-tost": { name: "Toasted Cheese Sandwich", steps: ["Put the cheese between the bread slices.", "Butter the outside thinly.", "Toast both sides in a sandwich maker or pan.", "Serve with tomato slices."] },
+  "belegtes-broetchen": { name: "Cheese Bread Roll", steps: ["Halve the rolls and butter thinly.", "Add the cheese slices.", "Top with cucumber and tomato slices."] },
+  "peynirli-pogaca": { name: "Cheese Poğaça", steps: ["Knead flour, yogurt, oil, yeast and salt into a soft dough and rest for 30 minutes.", "Mix the cheese with parsley.", "Fill pieces of dough with cheese and seal.", "Brush with egg and bake at 190 °C for 20–25 minutes."] },
+  "peynirli-borek": { name: "Cheese Börek", steps: ["Whisk milk, eggs and oil.", "Layer the yufka sheets in a tray, brushing each with the mixture.", "Spread cheese and parsley in the middle and cover with the remaining sheets.", "Bake at 190 °C for 30–35 minutes until golden."] },
+  "yan-pilav": { name: "Rice Pilaf", steps: ["Rinse and drain the rice.", "Toast in oil for 2 minutes.", "Add 1.5 times hot water and salt, simmer until absorbed.", "Rest for 10 minutes."] },
+  "yan-bulgur": { name: "Bulgur Pilaf", steps: ["Fry the onion in olive oil and add the tomato paste.", "Add bulgur, twice the hot water and salt.", "Simmer until absorbed and rest."] },
+  "yan-ekmek": { name: "Bread", steps: ["Slice and serve."] },
+  "yan-kis-salata": { name: "Carrot & Cabbage Salad", steps: ["Finely slice the cabbage and rub with salt.", "Grate the carrots.", "Mix with lemon and olive oil."] },
+  "yan-coban": { name: "Shepherd's Salad", steps: ["Finely dice the vegetables.", "Mix with lemon and olive oil."] },
+  "yan-yesil": { name: "Green Salad", steps: ["Wash and chop the lettuce.", "Add cucumber and mix with lemon and olive oil."] },
+  "yan-yogurt": { name: "Yogurt", steps: ["Divide into bowls."] },
+  "yan-cacik": { name: "Cacık", steps: ["Grate the cucumber.", "Mix with yogurt, crushed garlic, mint and a little water."] },
+  "yan-corba": { name: "Starter: Lentil Soup", steps: ["Fry onion and carrot in olive oil.", "Add lentils and 1 litre of water and cook until soft.", "Blend and season with cumin and salt."] },
+});

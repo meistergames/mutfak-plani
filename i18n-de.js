@@ -609,3 +609,43 @@ Object.assign(window.I18N.de.ui, {
   "Haftanın öğle yemekleri kaldırıldı.": "Die Mittagessen der Woche wurden entfernt.",
   "Haftanın her gününe öğle yemeği eklendi. Malzemeler alışveriş listesine eklendi.": "Für jeden Tag wurde ein Mittagessen hinzugefügt. Die Zutaten stehen auf der Einkaufsliste.",
 });
+
+/* ---- v15: hafta iskeleti ---- */
+Object.assign(window.I18N.de.ui, {
+  "Yumurta / omlet": "Eier / Omelett",
+  "Menemen": "Menemen",
+  "Tost": "Toast",
+  "Belegtes Brötchen": "Belegtes Brötchen",
+  "Poğaça / börek": "Poğaça / Börek",
+  "Klasik kahvaltı sofrası": "Klassisches türkisches Frühstück",
+  "Simit": "Simit",
+  "Tatlı / yulaf": "Süß / Hafer",
+  "Kahvaltıda ne yersiniz?": "Was essen Sie zum Frühstück?",
+  "hazır": "fertig",
+  "dünden kalan": "von gestern",
+  "2 günlük pişir": "für 2 Tage kochen",
+  "yarın öğlene de yeter": "reicht auch für morgen Mittag",
+  "Bu hafta {n} akşam yemek pişiyor, diğer akşamlar kalan yeniyor. Kalanı 2 saat içinde buzdolabına koyun, ertesi gün iyice ısıtın.": "Diese Woche wird an {n} Abenden gekocht, sonst gibt es Reste. Reste innerhalb von 2 Stunden kühlen und am nächsten Tag gut durcherhitzen.",
+  "Tutar tariflerin ve yan yemeklerin malzemesidir; içecek, meyve ve atıştırmalık dahil değildir.": "Der Betrag umfasst Zutaten für Gerichte und Beilagen; Getränke, Obst und Snacks sind nicht enthalten.",
+  "Dün pişti. Sıcak yenen bir yemekse iyice ısıtın. Aşağıdaki miktar bu öğünün payıdır.": "Gestern gekocht. Warme Gerichte gut durcherhitzen. Die Mengen unten sind der Anteil dieser Mahlzeit.",
+  "Miktarlar {n} öğün içindir. Kalanı 2 saat içinde buzdolabına koyun.": "Die Mengen reichen für {n} Mahlzeiten. Reste innerhalb von 2 Stunden kühlen.",
+  "Seçimlerinizle (mutfaklar + elemeler) 5 ayrı akşam yemeği kalmadı. Mutfak ekleyin veya bazı elemeleri kaldırın.": "Mit Ihrer Auswahl (Küchen + Ausschlüsse) bleiben keine 5 verschiedenen Abendessen übrig. Fügen Sie Küchen hinzu oder entfernen Sie einige Ausschlüsse.",
+});
+window.I18N.de.ing['yufka'] = "Yufkateig";
+window.I18N.de.meals.side = "Beilage";
+Object.assign(window.I18N.de.recipes, {
+  "omlet": { name: "Käse-Omelett", steps: ["Eier mit Milch verquirlen.", "Butter in der Pfanne schmelzen, Eier hineingeben.", "Käse darüber bröseln.", "Bei schwacher Hitze stocken lassen, zusammenklappen und mit Brot servieren."] },
+  "kasarli-tost": { name: "Käsetoast", steps: ["Käse zwischen die Brotscheiben legen.", "Außen dünn mit Butter bestreichen.", "Im Sandwichmaker oder in der Pfanne beidseitig rösten.", "Mit Tomatenscheiben servieren."] },
+  "belegtes-broetchen": { name: "Belegtes Brötchen mit Käse", steps: ["Brötchen halbieren und dünn mit Butter bestreichen.", "Mit Käsescheiben belegen.", "Gurken- und Tomatenscheiben darauf geben."] },
+  "peynirli-pogaca": { name: "Poğaça mit Käse", steps: ["Mehl, Joghurt, Öl, Hefe und Salz zu einem weichen Teig kneten, 30 Minuten ruhen lassen.", "Käse mit Petersilie mischen.", "Teigstücke mit Käse füllen und verschließen.", "Mit Ei bestreichen und bei 190 °C 20–25 Minuten backen."] },
+  "peynirli-borek": { name: "Börek mit Käse", steps: ["Milch, Eier und Öl verquirlen.", "Yufkablätter in die Form legen und jeweils mit der Mischung bestreichen.", "Käse und Petersilie in der Mitte verteilen, restliche Blätter darüberlegen.", "Bei 190 °C 30–35 Minuten goldbraun backen."] },
+  "yan-pilav": { name: "Reis", steps: ["Reis waschen und abtropfen lassen.", "In Öl 2 Minuten anrösten.", "1,5-fache Menge heißes Wasser und Salz zugeben, bei schwacher Hitze garen.", "10 Minuten ziehen lassen."] },
+  "yan-bulgur": { name: "Bulgur-Pilaw", steps: ["Zwiebel in Olivenöl anbraten, Tomatenmark zugeben.", "Bulgur, doppelte Menge heißes Wasser und Salz zugeben.", "Bei schwacher Hitze garen und ziehen lassen."] },
+  "yan-ekmek": { name: "Brot", steps: ["Aufschneiden und servieren."] },
+  "yan-kis-salata": { name: "Kraut-Möhren-Salat", steps: ["Kohl fein schneiden und mit Salz kneten.", "Möhren raspeln.", "Mit Zitrone und Olivenöl mischen."] },
+  "yan-coban": { name: "Hirtensalat", steps: ["Gemüse klein würfeln.", "Mit Zitrone und Olivenöl mischen."] },
+  "yan-yesil": { name: "Grüner Salat", steps: ["Salat waschen und schneiden.", "Gurke zugeben, mit Zitrone und Olivenöl mischen."] },
+  "yan-yogurt": { name: "Joghurt", steps: ["Auf Schalen verteilen."] },
+  "yan-cacik": { name: "Cacık", steps: ["Gurke raspeln.", "Mit Joghurt, zerdrücktem Knoblauch, Minze und etwas Wasser verrühren."] },
+  "yan-corba": { name: "Vorspeise: Linsensuppe", steps: ["Zwiebel und Möhre in Olivenöl anbraten.", "Linsen und 1 Liter Wasser zugeben und weich kochen.", "Pürieren, mit Kreuzkümmel und Salz abschmecken."] },
+});

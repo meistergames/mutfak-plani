@@ -13,7 +13,7 @@ const langStore = () => {
 };
 const DAY_INDEX = { Pazartesi: 0, Salı: 1, Çarşamba: 2, Perşembe: 3, Cuma: 4, Cumartesi: 5, Pazar: 6 };
 const MEAL_LABELS_TR = {
-  dinner: 'Akşam yemeği', breakfast: 'Kahvaltı', lunch: 'Öğle yemeği',
+  side: 'Yan yemek', dinner: 'Akşam yemeği', breakfast: 'Kahvaltı', lunch: 'Öğle yemeği',
   dessert: 'Tatlı', lunchbox: 'Beslenme çantası', special: 'Özel tarif',
 };
 
@@ -210,6 +210,12 @@ function satisfiesRules(pick, rules) {
   return rules.every((rule) => (counts[rule.tag] || 0) >= rule.min);
 }
 
+/* Kahvaltı: seçilen türlerden, mutfaktan bağımsız; hiçbiri kalmazsa uygun tüm kahvaltılar */
+function breakfastPool(st, ok) {
+  const all = RECIPES.filter((r) => r.meal === 'breakfast' && ok(r));
+  const chosen = all.filter((r) => BREAKFAST_TYPES.some((b) => st.breakfastTypes.has(b.id) && b.ids.includes(r.id)));
+  return chosen.length ? chosen : all;
+}
 function poolsFor(st) {
   const sel = st.cuisines;
   const inSel = (r) => sel.has(r.cuisine);
@@ -225,11 +231,11 @@ function poolsFor(st) {
     return base;
   };
   const dinners = mk('dinner');
-  const widened = dinners.length < 7 && dietStrict;
+  const widened = dinners.length < 5 && dietStrict;
   return {
-    dinners: widened ? widen(dinners, 7) : dinners,
+    dinners: widened ? widen(dinners, 5) : dinners,
     otherDinners: RECIPES.filter((r) => r.meal === 'dinner' && !inSel(r) && ok(r)),
-    breakfasts: widen(mk('breakfast'), 1),
+    breakfasts: breakfastPool(st, ok),
     lunches: widen(mk('lunch'), 1),
     desserts: widen(mk('dessert', (r) => inSel(r) || r.cuisine === 'mix'), 1),
     lunchboxes: widen(mk('lunchbox', (r) => inSel(r) || r.cuisine === 'mix'), 1),
@@ -292,19 +298,82 @@ function tasteFactor(r, taste) {
   return Math.min(3, Math.max(0.3, Math.exp(0.4 * w)));
 }
 
+/* ---------- Yan yemekler: ana yemeğe göre gerçek tarifler ---------- */
+const STARCH_ING = ['ekmek', 'pirinç', 'bulgur', 'makarna', 'erişte', 'patates', 'tortilla', 'brötchen', 'yufka', 'grieß (irmik)'];
+function chooseSides(main, st, opts = {}) {
+  const names = main.ingredients.map(([n]) => n);
+  const has = (n) => names.includes(n);
+  const tg = (x) => main.tags.includes(x);
+  const get = (...ids) => ids.map((id) => RECIPE_BY_ID[id]).find((r) => r && !recipeExcluded(r, st));
+  const out = [];
+  const add = (r) => { if (r && !out.includes(r)) out.push(r); };
+  const careful = st.diet && (st.diet.diabetes || st.diet.liver);
+  const hasStarch = names.some((n) => STARCH_ING.includes(n))
+    || main.ingredients.some(([n, q]) => n === 'un' && q >= 200);
+
+  if (opts.starter && !tg('corba') && !has('kırmızı mercimek')) add(get('yan-corba'));
+  if (!hasStarch && !(st.diet && st.diet.diabetes && main.carbs > 30)) {
+    if (['cn', 'jp', 'in'].includes(main.cuisine)) add(get('yan-pilav', 'yan-bulgur'));
+    else if (['tr', 'gr'].includes(main.cuisine)) add(careful || tg('baklagil') ? get('yan-bulgur', 'yan-pilav') : get('yan-pilav', 'yan-bulgur'));
+    else add(get('yan-ekmek', 'yan-pilav'));
+  }
+  const summer = CUR_MONTH >= 6 && CUR_MONTH <= 10;
+  const salad = !(has('marul') || has('salatalık'))
+    && (opts.alt || (!summer && has('lahana')) ? get('yan-yesil', 'yan-coban', 'yan-kis-salata')
+      : summer ? get('yan-coban', 'yan-yesil') : get('yan-kis-salata', 'yan-yesil'));
+  const yog = !has('yoğurt') && ['tr', 'gr'].includes(main.cuisine) && !tg('balik')
+    && (summer ? get('yan-cacik', 'yan-yogurt') : get('yan-yogurt', 'yan-cacik'));
+  /* Kalan gününde yanındaki değişir: ilk gün salata, ikinci gün yoğurt (ya da başka salata) */
+  if (opts.second) add(yog || get('yan-yesil', 'yan-coban', 'yan-kis-salata'));
+  else add(salad || yog);
+  return out;
+}
+
+const mainKind = (r) => ['balik', 'tavuk', 'etli', 'baklagil', 'makarna', 'sebze'].find((x) => r.tags.includes(x)) || 'diger';
+
+/* Hafta içi hızlı kahvaltılar dönüşümlü, hafta sonu özenli kahvaltı */
+function buildBreakfastWeek(pool, st) {
+  const typeOf = (r) => (BREAKFAST_TYPES.find((x) => x.ids.includes(r.id)) || { id: r.id }).id;
+  const w = (r) => (st.cuisines.has(r.cuisine) || r.cuisine === 'de' ? 3 : 0.4) * seasonFactor(r, st) * diabetesFactor(r, st) * liverFactor(r, st);
+  const pickTypes = (list, k) => {
+    const out = [];
+    for (const ty of shuffle([...new Set(list.map(typeOf))]).slice(0, k)) {
+      out.push(weightedPick(list.filter((r) => typeOf(r) === ty), w));
+    }
+    return out;
+  };
+  const quick = pool.filter((r) => r.time <= 20 && typeOf(r) !== 'klasik');
+  const q = pickTypes(quick.length ? quick : pool, 3);
+  const at = (i) => q[i % q.length];
+  const week = [at(0), at(1), at(0), at(2), at(1)];
+  const spread = pool.filter((r) => typeOf(r) === 'klasik');
+  /* Zeytinyağlı (vegan) sofra yalnızca klasik sofra uygun değilse */
+  const klasik = spread.some((r) => r.id === 'kahvalti-klasik') ? spread.filter((r) => r.id === 'kahvalti-klasik') : spread;
+  const hamur = pool.filter((r) => typeOf(r) === 'hamurisi');
+  const rest = pool.filter((r) => !week.includes(r));
+  const any = rest.length ? rest : pool;
+  const sat = hamur.length ? weightedPick(hamur, w) : weightedPick(any, w);
+  const sun = klasik.length ? weightedPick(klasik, w) : weightedPick(any.filter((r) => r !== sat).length ? any.filter((r) => r !== sat) : any, w);
+  return [...week, sat, sun];
+}
+
+/* =========================================================
+   Haftanın iskeleti: 5 akşam pişer, 2 akşam kalan yenir.
+   Pzt tencere (2 gün) → Sal kalan → Çar hızlı (kalanı Per öğle)
+   → Per tencere (2 gün) → Cum kalan → Cmt farklı → Paz aile sofrası
+   ========================================================= */
 function buildPlan(st) {
   const P = Math.max(totalPortions(st.members), 1);
   const scale = P / 4;
-  const homeMembers = st.members.filter((m) => (m.morning || 'ev') === 'ev');
-  const awayMembers = st.members.filter((m) => (m.morning || 'ev') !== 'ev');
-  const awayCount = awayMembers.length;
-  const homeP = homeMembers.reduce((s, m) => s + portionFactor(m.age, m.gender), 0);
+  const homeP = st.members.filter((m) => (m.morning || 'ev') === 'ev')
+    .reduce((s, m) => s + portionFactor(m.age, m.gender), 0);
+  const awayCount = st.members.filter((m) => (m.morning || 'ev') !== 'ev').length;
   const homeScale = homeP / 4;
   const pools = poolsFor(st);
   const activeRules = MUST_RULES.filter((r) => st.mustRules.has(r.id));
 
-  if (pools.dinners.length < 7) {
-    return { error: 'Seçimlerinizle (mutfaklar + elemeler) 7 ayrı akşam yemeği kalmadı. Mutfak ekleyin veya bazı elemeleri kaldırın.' };
+  if (pools.dinners.length < 5) {
+    return { error: 'Seçimlerinizle (mutfaklar + elemeler) 5 ayrı akşam yemeği kalmadı. Mutfak ekleyin veya bazı elemeleri kaldırın.' };
   }
   if (pools.breakfasts.length === 0 && homeP > 0) {
     return { error: 'Elemelerinizle uygun kahvaltı kalmadı. Lütfen bazı elemeleri kaldırın.' };
@@ -313,98 +382,128 @@ function buildPlan(st) {
     return { error: 'Seçimlerinizle uygun beslenme çantası önerisi kalmadı. Lütfen bazı elemeleri kaldırın.' };
   }
 
-  const mustFree = st.mustFree.trim().toLowerCase();
-  const mustFreeOk = (r) => !mustFree || r.ingredients.some(([n]) => n.toLowerCase().includes(mustFree));
-  const mustFreeCount = (pick) => pick.filter(mustFreeOk).length;
-
-  /* Kahvaltı: evde kalanlar için — mutfak ağırlığına göre günlük seçim */
   const wOf = (r) => cuisineWeight(r.cuisine, st);
-  let bCycle = [];
-  if (homeP > 0) {
-    for (let i = 0; i < 7; i++) bCycle.push(weightedPick(pools.breakfasts, (r) => wOf(r) * seasonFactor(r, st) * diabetesFactor(r, st) * liverFactor(r, st)));
-  }
-
-  /* Beslenme çantası: iş/okul gidenler için */
+  const bCycle = homeP > 0 ? buildBreakfastWeek(pools.breakfasts, st) : [];
   let lbCycle = [];
   if (awayCount > 0) {
     while (lbCycle.length < 7) lbCycle = lbCycle.concat(weightedSample(pools.lunchboxes, 7, wOf));
     lbCycle = lbCycle.slice(0, 7);
   }
+  const fixedCost = bCycle.reduce((s, r) => s + recipeCost(r), 0) * homeScale
+    + lbCycle.reduce((s, r) => s + recipeCost(r), 0) * awayCount;
 
+  /* Önhesap: ağırlık, maliyet, yan yemekler */
+  const memo = (fn) => { const m = new Map(); return (r) => { if (!m.has(r)) m.set(r, fn(r)); return m.get(r); }; };
+  const weight = memo((r) => wOf(r) * tasteFactor(r, st.taste) * seasonFactor(r, st) * diabetesFactor(r, st) * liverFactor(r, st));
+  const cost = memo((r) => recipeCost(r));
+  const first = memo((r) => chooseSides(r, st));
+  const altSide = memo((r) => chooseSides(r, st, { alt: true }));   /* salata bir gün öyle bir gün böyle */
+  const second = memo((r) => chooseSides(r, st, { second: true }));
+  const family = memo((r) => chooseSides(r, st, { starter: true }));
+
+  /* Yuvaların havuzları */
+  const D = pools.dinners;
+  const useSurprise = pools.otherDinners.some((r) => r.cuisine !== 'mix') && Math.random() < 0.7;
+  const slot = (list, ...fallbacks) => [list, ...fallbacks].find((l) => l.length >= 1) || D;
+  const pots = slot(D.filter((r) => KEEPS.has(r.id) && r.time <= 90), D.filter((r) => KEEPS.has(r.id)));
+  const quick = slot(D.filter((r) => r.time <= 40), D.filter((r) => r.time <= 60));
+  const notSoup = D.filter((r) => !r.tags.includes('corba'));
+  const special = useSurprise
+    ? slot(pools.otherDinners.filter((r) => r.cuisine !== 'mix' && !r.tags.includes('corba') && r.time <= 75), notSoup)
+    : slot(notSoup.filter((r) => r.time <= 75), notSoup);
+  const feast = slot(notSoup.filter((r) => r.tags.some((x) => ['misafir', 'firin', 'etli', 'tavuk'].includes(x)) && r.time >= 40),
+    notSoup.filter((r) => r.time >= 40), notSoup);
+  const slots = [pots, quick, pots, special, feast];
+
+  const mustFree = st.mustFree.trim().toLowerCase();
+  const hasFree = (r) => r.ingredients.some(([n]) => n.toLowerCase().includes(mustFree));
+  const fresh = memo((r) => r.ingredients.map(([n]) => n).filter((n) => ING[n] && ['sebze', 'sut'].includes(ING[n].cat)));
   const mid = (st.budgetMin + st.budgetMax) / 2;
-  const rulesOk = (pick) => satisfiesRules(pick, activeRules);
+  const canLunch = (r) => !NOT_FOR_LUNCH.has(r.id) && !r.tags.includes('balik');
+
   let best = null;
-  let relaxedBest = null;
-
-  /* Tat testi sonucu: beğenilen yemek/türler öne çıkar, beğenilmeyenler geri düşer */
-  const dOf = (r) => wOf(r) * tasteFactor(r, st.taste) * seasonFactor(r, st) * diabetesFactor(r, st) * liverFactor(r, st);
-  for (let iter = 0; iter < 600; iter++) {
-    const pick = weightedSample(pools.dinners, 7, dOf);
-    const ok = satisfiesRules(pick, activeRules);
-    let dinnerCost = 0;
-    pick.forEach((r) => { dinnerCost += recipeCost(r) * scale; });
-    const total = dinnerCost
-      + (homeP > 0 ? bCycle.reduce((s, r) => s + recipeCost(r), 0) * homeScale : 0)
-      + (awayCount > 0 ? lbCycle.reduce((s, r) => s + recipeCost(r), 0) * awayCount : 0);
-    const score =
-      (mustFree ? Math.min(mustFreeCount(pick), 3) * 4 : 0) +
-      new Set(pick.flatMap((r) => r.tags)).size +
-      (st.diet && st.diet.seasonal ? pick.reduce((a, r) => a + Math.max(-2, Math.min(2, seasonInfo(r, CUR_MONTH).score)), 0) : 0) +
-      (st.taste ? pick.reduce((a, r) => a + (st.taste.liked.includes(r.id) ? 3 : 0) - (st.taste.disliked.includes(r.id) ? 6 : 0), 0) : 0) +
-      (ok ? 10 : 0) +
-      (st.diet && st.diet.athlete
-        ? Math.min(pick.filter((r) => r.tags.some((t) => PROTEIN_TAGS.includes(t))).length, 5) * 3 : 0) +
-      (st.diet && st.diet.light
-        ? Math.min(pick.filter((r) => r.tags.some((t) => LIGHT_TAGS.includes(t))).length, 4) * 3 : 0);
-    const inRange = total >= st.budgetMin && total <= st.budgetMax;
-    /* Diyabet: haftalık ortalama karbonhidrat yükseldikçe adayı geri it */
-    const carbPenalty = st.diet && st.diet.diabetes
-      ? Math.max(0, pick.reduce((a, r) => a + r.carbs, 0) / pick.length - 40) * 1.5 : 0;
-    /* Karaciğer dostu: haftada en fazla 2 kırmızı et, en az 1–2 balık hedefi */
-    const liverPenalty = st.diet && st.diet.liver
-      ? Math.max(0, pick.filter((r) => liverInfo(r).red).length - 2) * 10
-        + Math.max(0, 2 - pick.filter((r) => r.tags.includes('balik')).length) * 4 : 0;
-    const cand = { pick, total, score, ok, distance: Math.abs(total - mid) + carbPenalty + liverPenalty, _in: inRange };
-    if (ok) {
-      if (!best) best = cand;
-      else if (inRange && !best._in) best = cand;
-      else if (inRange === best._in && cand.distance < best.distance) best = cand;
-    } else if (!relaxedBest || cand.distance < relaxedBest.distance) {
-      relaxedBest = cand;
+  for (let iter = 0; iter < 800; iter++) {
+    const c = [];
+    for (const list of slots) {
+      let avail = list.filter((r) => !c.includes(r));
+      if (!avail.length) avail = D.filter((r) => !c.includes(r));
+      c.push(weightedPick(avail, weight));
     }
-  }
+    const [pot1, fast, pot2, sat, sun] = c;
+    const week = [pot1, pot1, fast, pot2, pot2, sat, sun];
+    const sides = [first(pot1), second(pot1), altSide(fast), first(pot2), second(pot2), altSide(sat), family(sun)];
+    const lunch = canLunch(fast) ? fast : null;
 
-  let chosen = best || relaxedBest;
+    let total = fixedCost;
+    week.forEach((r, i) => { total += (cost(r) + sides[i].reduce((a, x) => a + cost(x), 0)) * scale; });
+    if (lunch) total += cost(lunch) * scale;
 
-  /* Sürpriz mutfak: seçilmeyen mutfaklardan 1-2 akşam yemeği */
-  const surprisePool = pools.otherDinners.filter((r) => r.cuisine !== 'mix');
-  let surpriseDays = [];
-  if (surprisePool.length > 0) {
-    const nSurprise = Math.random() < 0.7 ? 1 : 2;
-    const days = shuffle([0, 1, 2, 3, 4, 5, 6]).slice(0, nSurprise);
-    for (const d of days) {
-      for (let tryN = 0; tryN < 6; tryN++) {
-        const cand = surprisePool[Math.floor(Math.random() * surprisePool.length)];
-        if (cand.cuisine === chosen.pick[d].cuisine) continue;
-        if (chosen.pick.some((p) => p.id === cand.id)) continue;
-        const testPick = chosen.pick.map((r, i) => (i === d ? cand : r));
-        if (activeRules.length && !satisfiesRules(testPick, activeRules)) continue;
-        chosen.pick[d] = cand;
-        surpriseDays.push({ day: d, cuisine: cand.cuisine });
-        break;
-      }
+    const eaten = week.map((r, i) => ({ tags: [...r.tags, ...sides[i].flatMap((x) => x.tags)] }));
+    const missed = activeRules.filter((rule) => !satisfiesRules(eaten, [rule])).length;
+    const count = (list) => week.filter((r) => r.tags.some((x) => list.includes(x))).length;
+
+    /* Puan: koşullar > bütçe sınırı > sağlık seçenekleri > tat, mevsim, çeşitlilik, ortak malzeme */
+    let score = Math.random() * 6 - missed * 60;
+    const over = total > st.budgetMax ? total - st.budgetMax : total < st.budgetMin ? (st.budgetMin - total) * 0.5 : 0;
+    score -= (over / mid) * 120;
+    if (mustFree) score += Math.min(week.filter(hasFree).length, 2) * 12;
+    if (lunch) score += 3;
+    if (st.taste) c.forEach((r) => { score += st.taste.liked.includes(r.id) ? 5 : st.taste.disliked.includes(r.id) ? -10 : 0; });
+    if (st.diet.seasonal) c.forEach((r) => { score += Math.max(-2, Math.min(2, seasonInfo(r, CUR_MONTH).score)) * 1.5; });
+    if (st.diet.athlete) score += Math.min(count(PROTEIN_TAGS), 5) * 3;
+    if (st.diet.light) score += Math.min(count(LIGHT_TAGS), 4) * 3;
+    if (st.diet.diabetes) {
+      const avg = week.reduce((a, r, i) => a + r.carbs + sides[i].reduce((x, y) => x + y.carbs, 0), 0) / 7;
+      score -= Math.max(0, avg - 45) * 1.5;
     }
+    if (st.diet.liver) {
+      score -= Math.max(0, week.filter((r) => liverInfo(r).red).length - 2) * 20;
+      score -= Math.max(0, 2 - count(['balik'])) * 8;
+    }
+    /* Hafta içi uzun pişen yemek geri düşer */
+    [pot1, pot2].forEach((r) => { score -= Math.max(0, r.time - 60) / 6; });
+    const kinds = c.map(mainKind);
+    score -= (kinds.length - new Set(kinds).size) * 4;
+    for (let i = 1; i < kinds.length; i++) if (kinds[i] === kinds[i - 1]) score -= 4;
+    const seen = {};
+    c.forEach((r) => new Set(fresh(r)).forEach((n) => { seen[n] = (seen[n] || 0) + 1; }));
+    score += Math.min(Object.values(seen).reduce((a, n) => a + (n > 1 ? n - 1 : 0), 0), 8) * 0.7;
+
+    if (!best || score > best.score) best = { week, sides, lunch, score, missed };
   }
 
   const plan = DAY_NAMES.map((day, i) => ({
     day,
     breakfast: homeP > 0 ? bCycle[i] : null,
     lunchbox: awayCount > 0 ? lbCycle[i] : null,
-    dinner: chosen.pick[i],
-    surprise: surpriseDays.find((s) => s.day === i) || null,
+    dinner: best.week[i],
+    sides: best.sides[i],
+    left: i === 1 || i === 4,                 /* dünden kalan akşam yemeği */
+    lunchLeft: i === 3 && !!best.lunch,       /* öğlen, dün akşamdan kalan */
+    surprise: i === 5 && !st.cuisines.has(best.week[5].cuisine) ? { day: 5, cuisine: best.week[5].cuisine } : null,
   }));
+  return assemblePlan(st, plan, { rulesSatisfied: best.missed === 0, relaxed: best.missed > 0, pools });
+}
 
-  return assemblePlan(st, plan, { rulesSatisfied: rulesOk(chosen.pick), relaxed: !best, pools });
+/* ---------- Kalan yemek yardımcıları ---------- */
+const hasGuest = (day) => !!(day && (state.guests[day.day] || 0) > 0 && state.guestRecipes[day.day]);
+/* Akşam yemeği dünden mi kaldı? (dün ya da bugün misafir varsa yeniden pişer) */
+function isLeftover(plan, i) {
+  return !!plan[i] && !!plan[i].left && i > 0 && !hasGuest(plan[i]) && !hasGuest(plan[i - 1]);
+}
+/* Öğlen dün akşamdan kalan yemek (elle öğle eklenmişse geçerli değil) */
+function lunchLeftover(plan, i) {
+  const d = plan[i];
+  if (!d || !d.lunchLeft || i === 0 || state.extras.lunches[d.day] || hasGuest(plan[i - 1])) return null;
+  return plan[i - 1].dinner;
+}
+/* Bu akşam pişen yemek kaç öğün yenecek? */
+function mealsCooked(plan, i) {
+  if (hasGuest(plan[i])) return 1;
+  return 1 + (isLeftover(plan, i + 1) ? 1 : 0) + (lunchLeftover(plan, i + 1) ? 1 : 0);
+}
+function sidesOf(day) {
+  return hasGuest(day) ? chooseSides(state.guestRecipes[day.day], state) : (day.sides || []);
 }
 
 /* Plan günlerinden özet alanları hesaplar (yeni plan ve kayıttan geri yükleme ortak) */
@@ -425,7 +524,9 @@ function assemblePlan(st, plan, extra) {
     if (d.breakfast) total += recipeCost(d.breakfast) * homeScale;
     if (d.lunchbox) total += recipeCost(d.lunchbox) * awayCount;
     total += recipeCost(d.dinner) * scale;
+    (d.sides || []).forEach((x) => { total += recipeCost(x) * scale; });
   }
+  plan.forEach((d, i) => { if (d.lunchLeft && i > 0) total += recipeCost(plan[i - 1].dinner) * scale; });
 
   return {
     plan, scale, homeScale, awayCount, portions: P,
@@ -457,11 +558,12 @@ function serializeState() {
       members: state.members, budgetMin: state.budgetMin, budgetMax: state.budgetMax,
       budgetTouched: state.budgetTouched,
       allergens: [...state.allergens], dislikes: [...state.dislikes], excludeFree: state.excludeFree,
-      equipment: [...state.equipment], taste: state.taste,
+      equipment: [...state.equipment], taste: state.taste, breakfastTypes: [...state.breakfastTypes],
       mustRules: [...state.mustRules], mustFree: state.mustFree,
       plan: pr ? pr.plan.map((d) => ({
         day: d.day, b: d.breakfast && d.breakfast.id, lb: d.lunchbox && d.lunchbox.id,
         d: d.dinner.id, s: d.surprise,
+        sd: (d.sides || []).map((x) => x.id), lf: !!d.left, ll: !!d.lunchLeft,
       })) : null,
       guests: state.guests, guestRecipes: ids(state.guestRecipes),
       lunches: ids(state.extras.lunches), desserts: ids(state.extras.desserts),
@@ -504,6 +606,7 @@ function loadState(fromData) {
     state.dislikes = new Set(d.dislikes || []);
     if (Array.isArray(d.equipment)) state.equipment = new Set(d.equipment);
     state.taste = d.taste || null;
+    if (Array.isArray(d.breakfastTypes)) state.breakfastTypes = new Set(d.breakfastTypes);
     state.excludeFree = d.excludeFree || [];
     state.mustRules = new Set(d.mustRules || []);
     state.mustFree = d.mustFree || '';
@@ -513,6 +616,7 @@ function loadState(fromData) {
     if (Array.isArray(d.plan) && d.plan.length === 7) {
       const plan = d.plan.map((x) => ({
         day: x.day, breakfast: byId(x.b), lunchbox: byId(x.lb), dinner: byId(x.d), surprise: x.s || null,
+        sides: (x.sd || []).map(byId).filter(Boolean), left: !!x.lf, lunchLeft: !!x.ll,
       }));
       if (plan.every((x) => x.dinner)) {
         state.guests = d.guests || {};
@@ -521,7 +625,7 @@ function loadState(fromData) {
         state.checked = new Set(d.checked || []);
         const activeRules = MUST_RULES.filter((r) => state.mustRules.has(r.id));
         state.planResult = assemblePlan(state, plan, {
-          rulesSatisfied: satisfiesRules(plan.map((x) => x.dinner), activeRules),
+          rulesSatisfied: satisfiesRules(plan.map((x) => ({ tags: [...x.dinner.tags, ...x.sides.flatMap((y) => y.tags)] })), activeRules),
           relaxed: false, pools: poolsFor(state),
         });
       }
@@ -559,10 +663,13 @@ function buildShoppingList(pr) {
       totals[name].qty += qty * scale;
     }
   };
-  for (const day of pr.plan) {
+  for (const [i, day] of pr.plan.entries()) {
     if (day.breakfast) add(day.breakfast, pr.homeScale != null ? pr.homeScale : pr.scale);
     const dinner = dinnerForDay(day, pr);
     add(dinner.recipe, dinner.scale);
+    sidesOf(day).forEach((x) => add(x, dinner.scale));
+    const ll = lunchLeftover(pr.plan, i);
+    if (ll) add(ll, pr.scale);
     if (day.lunchbox) add(day.lunchbox, pr.awayCount || 1);
     if (state.extras.lunches[day.day]) add(state.extras.lunches[day.day], pr.scale);
     if (state.extras.desserts[day.day]) add(state.extras.desserts[day.day], pr.scale);
@@ -615,7 +722,7 @@ function fmtDate(ym) {
 }
 const cuisineName = (id) => tCuisine(id).name;
 const displayName = (recipe) => {
-  const name = tName(recipe);
+  const name = tName(recipe).replace(/\s*\((Misafir|Gäste|Gast|Guests?)\)$/i, '');
   if (!state.allergens.has('gluten')) return name;
   const optBread = recipe.ingredients.some(([n, , opt]) => opt && /ekmek/i.test(n));
   return optBread ? name.replace(/\s*\+\s*(Ekmek|Brot|Bread)$/i, '') : name;
@@ -641,6 +748,7 @@ const state = {
   allergens: new Set(),
   dislikes: new Set(),
   equipment: new Set(['firin', 'blender', 'tost', 'mikrodalga']),
+  breakfastTypes: new Set(['yumurta', 'menemen', 'tost', 'broetchen', 'hamurisi', 'klasik']),
   taste: null,         /* { key, liked:[], disliked:[], tagW:{} } — kaydırmalı tat testi */
   excludeFree: [],
   mustRules: new Set(['baklagil2', 'corba1']),
@@ -906,6 +1014,10 @@ function renderAllChips() {
     state.equipment.has(v) ? state.equipment.delete(v) : state.equipment.add(v);
     renderAllChips();
   }, false);
+  renderChips('#breakfast-chips', BREAKFAST_TYPES.map((b) => [b.id, t(b.label)]), state.breakfastTypes, (v) => {
+    state.breakfastTypes.has(v) ? state.breakfastTypes.delete(v) : state.breakfastTypes.add(v);
+    renderAllChips();
+  }, false);
   renderChips('#must-chips', MUST_RULES.map((r) => [r.id, tMust(r.id)]), state.mustRules, (v) => {
     state.mustRules.has(v) ? state.mustRules.delete(v) : state.mustRules.add(v);
     renderAllChips();
@@ -948,11 +1060,14 @@ function currentTotal() {
   const pr = state.planResult;
   if (!pr) return 0;
   let t = 0;
-  for (const day of pr.plan) {
+  for (const [i, day] of pr.plan.entries()) {
     if (day.breakfast) t += recipeCost(day.breakfast) * pr.homeScale;
     if (day.lunchbox) t += recipeCost(day.lunchbox) * (pr.awayCount || 1);
     const dinner = dinnerForDay(day, pr);
     t += recipeCost(dinner.recipe) * dinner.scale;
+    sidesOf(day).forEach((x) => { t += recipeCost(x) * dinner.scale; });
+    const ll = lunchLeftover(pr.plan, i);
+    if (ll) t += recipeCost(ll) * pr.scale;
     if (state.extras.lunches[day.day]) t += recipeCost(state.extras.lunches[day.day]) * pr.scale;
     if (state.extras.desserts[day.day]) t += recipeCost(state.extras.desserts[day.day]) * pr.scale;
   }
@@ -980,22 +1095,14 @@ function wholegrainHint(name) {
   if (!state.diet.liver && !state.diet.diabetes) return '';
   return WHOLEGRAIN[name] ? ` <em class="wg-hint">(${t(WHOLEGRAIN[name])})</em>` : '';
 }
-function sidesFor(recipe, dayIdx) {
-  const names = recipe.ingredients.map(([n]) => n);
-  const tg = (x) => recipe.tags.includes(x);
-  const out = [];
-  const add = (x) => { if (!out.includes(x)) out.push(x); };
-  if (tg('corba')) { if (!names.includes('ekmek')) add('Tam tahıllı ekmek'); add('Mevsim salatası'); }
-  else if (tg('balik')) { add('Roka salatası'); add('Limon dilimi'); }
-  else if (tg('baklagil')) { if (!names.includes('bulgur') && !names.includes('pirinç')) add('Bulgur pilavı'); if (!names.includes('yoğurt')) add('Cacık'); else add('Mevsim salatası'); }
-  else if (tg('makarna')) { add('Yeşil salata'); }
-  else if (tg('etli') || tg('tavuk')) { add('Mevsim salatası'); if (!names.includes('yoğurt')) add('Yoğurt veya ayran'); }
-  else { if (!names.includes('yoğurt')) add('Yoğurt'); add('Mevsim salatası'); }
-  const sweets = state.diet.diabetes
-    ? ['1 hurma + birkaç ceviz', 'Bir avuç ceviz veya badem', 'Az şekerli meyve (elma, armut, çilek)', 'Yoğurt üstüne tarçın']
-    : ['2–3 hurma', 'Bir avuç ceviz', 'Mevsim meyvesi', 'Birkaç kuru kayısı veya incir'];
-  add(sweets[dayIdx % sweets.length]);
-  return out.slice(0, 3);
+/* Yemekten sonra: küçük öneri (listeye ve maliyete girmez) */
+function afterMeal(dayIdx) {
+  let xs = state.diet.diabetes
+    ? ['1 hurma + birkaç ceviz', 'Az şekerli meyve (elma, armut, çilek)', 'Bir avuç ceviz veya badem', 'Yoğurt üstüne tarçın']
+    : ['2–3 hurma', 'Mevsim meyvesi', 'Bir avuç ceviz', 'Birkaç kuru kayısı veya incir'];
+  if (state.allergens.has('kuruyemiş')) xs = xs.filter((x) => !/ceviz|badem/.test(x));
+  if (state.allergens.has('süt') || state.diet.style === 'vegan') xs = xs.filter((x) => !/Yoğurt/.test(x));
+  return xs[dayIdx % xs.length];
 }
 function wellnessLine() {
   const walk = state.diet.diabetes ? t('Akşam yemeğinden sonra 15 dk yürüyüş')
@@ -1039,7 +1146,7 @@ function renderResults() {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8M4 9V3M12 21v-10M12 7V3M20 21v-6M20 11V3M1.5 13h5M9.5 7h5M17.5 15h5"/></svg></button>
     </div>`;
   planPanel.appendChild(bar);
-  const allLunch = r.plan.every((d) => state.extras.lunches[d.day]);
+  const allLunch = r.plan.every((d, i) => state.extras.lunches[d.day] || lunchLeftover(r.plan, i));
   const weekLunch = el('button', 'week-lunch-btn' + (allLunch ? ' is-on' : ''),
     allLunch ? `✕ ${t('Haftanın öğle yemeklerini kaldır')}` : `☀️ ${t('Tüm haftaya öğle yemeği ekle')}`);
   weekLunch.type = 'button';
@@ -1083,7 +1190,7 @@ function renderResults() {
     notes.push(tFmt('Karaciğer dostu mod: işlenmiş et ve şekerli tarifler çıkarıldı; balık, baklagil, sebze ve zeytinyağlılara öncelik verildi. Bu hafta: {r} gün kırmızı et, {f} gün balık.', { r: red, f: fish }));
   }
   if (state.diet.diabetes) {
-    const avg = Math.round(r.plan.reduce((a, d) => a + d.dinner.carbs, 0) / r.plan.length);
+    const avg = Math.round(r.plan.reduce((a, d) => a + d.dinner.carbs + (d.sides || []).reduce((x, y) => x + y.carbs, 0), 0) / r.plan.length);
     notes.push(tFmt('Diyabet modu: şekerli tarifler çıkarıldı, düşük karbonhidratlı ve lifli yemeklere öncelik verildi. Akşam yemekleri ortalama ≈ {g} g karbonhidrat/porsiyon.', { g: avg }));
   }
   if (r.mustFreeApplied) notes.push(tFmt('"{x}" içeren en az 2 yemek plana alındı.', { x: escapeHtml(r.mustFreeName) }));
@@ -1094,6 +1201,9 @@ function renderResults() {
   if (state.diet.athlete) notes.push(tFmt('Sporcu modu: haftanın {n} akşam yemeği protein ağırlıklı (et, tavuk, balık, baklagil).', { n: r.proteinCount }));
   if (state.diet.light) notes.push(tFmt('Diyet modu: haftanın {n} akşam yemeği hafif (sebze, çorba, balık) ağırlıklı.', { n: r.lightCount }));
   if (r.pools && r.pools.dietWideCuisine) notes.push(t('Seçili mutfakta yeterli uygun tarif olmadığı için tüm mutfaklardan seçim yapıldı.'));
+  const cookDays = r.plan.filter((d, i) => !isLeftover(r.plan, i)).length;
+  if (cookDays < 7) notes.push(tFmt('Bu hafta {n} akşam yemek pişiyor, diğer akşamlar kalan yeniyor. Kalanı 2 saat içinde buzdolabına koyun, ertesi gün iyice ısıtın.', { n: cookDays }));
+  notes.push(t('Tutar tariflerin ve yan yemeklerin malzemesidir; içecek, meyve ve atıştırmalık dahil değildir.'));
   notes.push(t('Yürüyüş ve su önerileri geneldir; doktor sıvı kısıtlaması veya hareket sınırı verdiyse ona uyun.'));
   if (notes.length) details.appendChild(el('p', 'step-hint', notes.join(' ')));
 
@@ -1118,16 +1228,22 @@ function renderResults() {
     const lCost = state.extras.lunches[day.day] ? recipeCost(state.extras.lunches[day.day]) * r.scale : 0;
     const dsCost = state.extras.desserts[day.day] ? recipeCost(state.extras.desserts[day.day]) * r.scale : 0;
     const gCount = state.guests[day.day] || 0;
+    const sides = sidesOf(day);
+    const sCost = sides.reduce((a, x) => a + recipeCost(x), 0) * dinner.scale;
+    const leftLunch = lunchLeftover(r.plan, i);
+    const llCost = leftLunch ? recipeCost(leftLunch) * r.scale : 0;
+    const leftDinner = isLeftover(r.plan, i);
+    const cooked = mealsCooked(r.plan, i);
 
     const card = el('div', 'day-card');
     card.setAttribute('data-testid', `card-day-${i}`);
     card.innerHTML = `
       <div class="day-card-head">
         <span class="day-name">${tDay(day.day)}${gCount > 0 ? ` <span class="guest-badge">${t('misafirli')} (${gCount})</span>` : ''}</span>
-        <span class="day-cost">${fmtEur(bCost + dCost + lCost + dsCost + lbCost)}</span>
+        <span class="day-cost">${fmtEur(bCost + dCost + sCost + lCost + llCost + dsCost + lbCost)}</span>
       </div>`;
 
-    const mkMeal = (label, meal, cls, extraBadge) => {
+    const mkMeal = (label, meal, cls, extraBadge, o = {}) => {
       const slot = el('div', 'meal-slot');
       const lab = el('span', 'meal-label', label);
       const btn = el('button', `meal-card ${cls}`);
@@ -1138,8 +1254,8 @@ function renderResults() {
         : `${fmtEur(recipeCost(meal) / meal.serves)}${t('/porsiyon')}`;
       btn.innerHTML = `
         <span class="meal-name">${displayName(meal)}${extraBadge || ''}</span>
-        <span class="meal-meta">${meal.time} ${t('dk')} · ${perServing}${seasonInfo(meal, CUR_MONTH).inS.length && seasonInfo(meal, CUR_MONTH).score > 0 ? ` · <span class="season-badge">🌿 ${t('mevsiminde')}</span>` : ''}${state.diet.diabetes ? ` · <span class="carb-badge">≈ ${meal.carbs} ${t('g KH')}</span>` : ''}</span>`;
-      btn.addEventListener('click', () => openModal(meal, { day: day.day, scale: dinner.scale }));
+        <span class="meal-meta">${o.left ? t('hazır') : `${meal.time} ${t('dk')}`} · ${perServing}${seasonInfo(meal, CUR_MONTH).inS.length && seasonInfo(meal, CUR_MONTH).score > 0 ? ` · <span class="season-badge">🌿 ${t('mevsiminde')}</span>` : ''}${state.diet.diabetes ? ` · <span class="carb-badge">≈ ${meal.carbs} ${t('g KH')}</span>` : ''}</span>`;
+      btn.addEventListener('click', () => openModal(meal, { day: day.day, scale: (o.scale || dinner.scale) * (o.cooked || 1), cooked: o.cooked, left: o.left }));
       slot.append(lab, btn);
       return slot;
     };
@@ -1151,9 +1267,22 @@ function renderResults() {
     if (state.extras.lunches[day.day]) {
       card.appendChild(mkMeal(t('Öğle'), state.extras.lunches[day.day], 'is-lunch'));
     }
-    card.appendChild(mkMeal(t('Akşam'), dinner.recipe, 'is-dinner', surpriseBadge));
-    const sides = sidesFor(dinner.recipe, i);
-    card.appendChild(el('div', 'sides-line', `<span class="meal-label">${t('Yanına')}</span> ${sides.map((x) => `<span class="side-chip">${t(x)}</span>`).join('')}`));
+    const leftBadge = `<span class="left-badge">${t('dünden kalan')}</span>`;
+    if (leftLunch) card.appendChild(mkMeal(t('Öğle'), leftLunch, 'is-lunch is-left', leftBadge, { left: true, scale: r.scale }));
+    const cookBadge = cooked > 1 && !leftDinner
+      ? `<span class="cook-badge">${isLeftover(r.plan, i + 1) ? t('2 günlük pişir') : t('yarın öğlene de yeter')}</span>` : '';
+    card.appendChild(mkMeal(t('Akşam'), dinner.recipe, `is-dinner${leftDinner ? ' is-left' : ''}`,
+      (hasGuest(day) ? '' : surpriseBadge) + (leftDinner ? leftBadge : cookBadge), { left: leftDinner, cooked }));
+    const sideRow = el('div', 'sides-line', `<span class="meal-label">${t('Yanına')}</span> `);
+    sides.forEach((x) => {
+      const b = el('button', 'side-chip is-recipe', `${displayName(x)}${state.diet.diabetes && x.carbs >= 5 ? ` <small>≈ ${x.carbs} ${t('g KH')}</small>` : ''}`);
+      b.type = 'button';
+      b.addEventListener('click', () => openModal(x, { day: day.day, scale: dinner.scale }));
+      sideRow.appendChild(b);
+    });
+    const after = afterMeal(i);
+    if (after) sideRow.appendChild(el('span', 'side-chip', t(after)));
+    card.appendChild(sideRow);
 
     if (state.extras.desserts[day.day]) {
       card.appendChild(mkMeal(t('Tatlı'), state.extras.desserts[day.day], 'is-dessert'));
@@ -1161,7 +1290,7 @@ function renderResults() {
 
     /* Gün bazlı ekleme düğmeleri */
     const extraRow = el('div', 'extra-row');
-    const lunchBtn = el('button', 'btn btn-ghost btn-sm', state.extras.lunches[day.day] ? t('Öğle kaldır') : t('+ Öğle'));
+    const lunchBtn = el('button', 'btn btn-ghost btn-sm', state.extras.lunches[day.day] || leftLunch ? t('Öğle kaldır') : t('+ Öğle'));
     lunchBtn.type = 'button';
     lunchBtn.setAttribute('data-testid', `button-lunch-${i}`);
     lunchBtn.addEventListener('click', () => toggleExtra('lunches', day.day));
@@ -1328,12 +1457,12 @@ function pickExtra(kind) {
 function toggleWeekLunches() {
   const pr = state.planResult;
   const days = pr.plan.map((d) => d.day);
-  if (days.every((d) => state.extras.lunches[d])) {
+  if (days.every((d, i) => state.extras.lunches[d] || lunchLeftover(pr.plan, i))) {
     state.extras.lunches = {};
     toast(t('Haftanın öğle yemekleri kaldırıldı.'));
   } else {
     if (!pr.pools.lunches.length) { toast(t('Seçimlerinizle uygun öğle yemeği kalmadı (eleme çok kısıtlayıcı).')); return; }
-    days.forEach((d) => { if (!state.extras.lunches[d]) state.extras.lunches[d] = pickExtra('lunches'); });
+    days.forEach((d, i) => { if (!state.extras.lunches[d] && !lunchLeftover(pr.plan, i)) state.extras.lunches[d] = pickExtra('lunches'); });
     toast(t('Haftanın her gününe öğle yemeği eklendi. Malzemeler alışveriş listesine eklendi.'));
   }
   renderResults();
@@ -1341,6 +1470,13 @@ function toggleWeekLunches() {
 }
 function toggleExtra(kind, dayName) {
   const pr = state.planResult;
+  const idx = pr.plan.findIndex((d) => d.day === dayName);
+  if (kind === 'lunches' && lunchLeftover(pr.plan, idx)) {
+    pr.plan[idx].lunchLeft = false;
+    renderResults();
+    saveState();
+    return;
+  }
   if (state.extras[kind][dayName]) {
     delete state.extras[kind][dayName];
     renderResults();
@@ -1409,6 +1545,8 @@ function openModal(recipe, ctx) {
     <h3 id="modal-title">${displayName(recipe)}</h3>
     <p class="modal-sub">${tMealLabel(recipe.meal)} · ${cuisineName(recipe.cuisine)} · ${recipe.time} ${t('dk')} · ${perLabel}${isSpecial ? '' : ` · ${t('hane için:')} ${fmtEur(cost)}`}</p>
     <div class="tag-row">${recipe.tags.filter((t) => !['kahvalti', 'lunch'].includes(t)).map(tagPill).join('')}</div>
+    ${ctx && ctx.left ? `<p class="batch-note">${t('Dün pişti. Sıcak yenen bir yemekse iyice ısıtın. Aşağıdaki miktar bu öğünün payıdır.')}</p>`
+      : ctx && ctx.cooked > 1 ? `<p class="batch-note">${tFmt('Miktarlar {n} öğün içindir. Kalanı 2 saat içinde buzdolabına koyun.', { n: ctx.cooked })}</p>` : ''}
     <h4>${isLb ? t('Malzemeler (kişi başı)') : isSpecial ? t('Malzemeler') : t('Malzemeler (haneye göre ölçekli)')}</h4>
     <ul class="ingredients">${recipe.ingredients.map(([name, qty]) => {
       const ing = ING[name];

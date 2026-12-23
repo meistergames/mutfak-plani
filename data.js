@@ -29,6 +29,7 @@ const ING = {
   'makarna': { cat: 'temel', ppu: 0.002, unit: 'g' },
   'erişte': { cat: 'temel', ppu: 0.004, unit: 'g' },
   'un': { cat: 'temel', ppu: 0.0011, unit: 'g' },
+  'yufka': { cat: 'temel', ppu: 0.005, unit: 'g' },
   'yulaf': { cat: 'kahvalti', ppu: 0.004, unit: 'g' },
   'tereyağı': { cat: 'sut', ppu: 0.012, unit: 'g' },
   'sıvı yağ': { cat: 'temel', ppu: 0.002, unit: 'g' },
@@ -121,7 +122,7 @@ const UNIT_LABEL = { g: 'g', adet: 'adet', tutam: 'tutam', tk: 'tk' };
 
 /* ---------- Alerjen eşleme ---------- */
 const ALLERGEN_MAP = [
-  ['gluten', ['un', 'makarna', 'bulgur', 'erişte', 'ekmek', 'simit', 'yulaf', 'bisküvi', 'grieß', 'brötchen', 'croissant', 'lahmacun', 'baklava']],
+  ['gluten', ['un', 'yufka', 'makarna', 'bulgur', 'erişte', 'ekmek', 'simit', 'yulaf', 'bisküvi', 'grieß', 'brötchen', 'croissant', 'lahmacun', 'baklava']],
   ['süt', ['süt', 'yoğurt', 'peynir', 'tereyağı', 'lor', 'mascarpone', 'süt kreması', 'parmesan', 'mozzarella']],
   ['yumurta', ['yumurta']],
   ['susam', ['tahin']],
@@ -740,6 +741,48 @@ const RECIPES = [
   R('mix', 'dessert', 'kakaolu-yogurt', 'Kakaolu Cevizli Yoğurt', 5, ['dessert', 'diyabet', 'pratik'],
     [['yoğurt', 500], ['kakao', 15], ['ceviz', 40], ['tarçın', 1]],
     ['Yoğurdu kakao ve tarçınla pürüzsüz olana kadar karıştırın.', 'Kaselere paylaştırın.', 'Üzerine kırılmış ceviz serpip soğuk servis edin.']),
+
+  /* ================= KAHVALTI EKLERİ (v15) ================= */
+  R('tr', 'breakfast', 'omlet', 'Peynirli Omlet', 12, ['kahvalti', 'pratik'],
+    [['yumurta', 7], ['beyaz peynir', 80], ['süt', 50], ['tereyağı', 20], ['ekmek', 1, true]],
+    ['Yumurtaları sütle çırpın.', 'Tereyağını tavada eritin, yumurtayı dökün.', 'Üzerine peyniri ufalayın.', 'Kısık ateşte pişirip ikiye katlayın, ekmekle servis edin.']),
+  R('tr', 'breakfast', 'kasarli-tost', 'Kaşarlı Tost', 10, ['kahvalti', 'pratik'],
+    [['ekmek', 1], ['kaşar peyniri', 160], ['tereyağı', 20], ['domates', 150]],
+    ['Ekmek dilimlerinin arasına kaşar koyun.', 'Dışına ince tereyağı sürün.', 'Tost makinesinde veya tavada iki yüzünü kızartın.', 'Domates dilimleriyle servis edin.']),
+  R('de', 'breakfast', 'belegtes-broetchen', 'Peynirli Belegtes Brötchen', 10, ['kahvalti', 'pratik'],
+    [['brötchen', 6], ['kaşar peyniri', 120], ['tereyağı', 30], ['salatalık', 150], ['domates', 150]],
+    ['Brötchenleri ikiye kesip ince tereyağı sürün.', 'Peynir dilimlerini yerleştirin.', 'Salatalık ve domates dilimleriyle tamamlayın.']),
+  R('tr', 'breakfast', 'peynirli-pogaca', 'Peynirli Poğaça', 60, ['kahvalti'],
+    [['un', 400], ['yoğurt', 120], ['sıvı yağ', 80], ['yumurta', 1], ['maya', 1], ['beyaz peynir', 150], ['maydanoz', 1], ['tuz', 1]],
+    ['Un, yoğurt, yağ, maya ve tuzla yumuşak bir hamur yoğurun, 30 dakika dinlendirin.', 'Peyniri maydanozla karıştırın.', 'Hamurdan parçalar koparıp içine peyniri koyun ve kapatın.', 'Üzerine yumurta sürüp 190 °C fırında 20–25 dakika pişirin.']),
+  R('tr', 'breakfast', 'peynirli-borek', 'Peynirli Börek', 55, ['kahvalti'],
+    [['yufka', 400], ['beyaz peynir', 200], ['yumurta', 2], ['süt', 200], ['sıvı yağ', 50], ['maydanoz', 1]],
+    ['Süt, yumurta ve yağı çırpın.', 'Yufkaları tepsiye sererken aralarına bu karışımdan sürün.', 'Ortaya peynir ve maydanozu yayın, kalan yufkaları kapatın.', '190 °C fırında 30–35 dakika kızarana kadar pişirin.']),
+
+  /* ================= YAN YEMEKLER (v15) — plana, listeye ve maliyete girer ================= */
+  R('mix', 'side', 'yan-pilav', 'Pirinç Pilavı', 25, ['tahil'],
+    [['pirinç', 240], ['sıvı yağ', 20], ['tuz', 1]],
+    ['Pirinci yıkayıp süzün.', 'Yağda 2 dakika kavurun.', '1,5 katı sıcak su ve tuz ekleyip kısık ateşte suyunu çekene kadar pişirin.', '10 dakika demlendirin.']),
+  R('mix', 'side', 'yan-bulgur', 'Bulgur Pilavı', 25, ['tahil'],
+    [['bulgur', 240], ['soğan', 80], ['domates salçası', 15], ['zeytinyağı', 20], ['tuz', 1]],
+    ['Soğanı zeytinyağında kavurun, salçayı ekleyin.', 'Bulguru, 2 katı sıcak suyu ve tuzu ekleyin.', 'Kısık ateşte suyunu çekene kadar pişirip demlendirin.']),
+  R('mix', 'side', 'yan-ekmek', 'Ekmek', 0, [], [['ekmek', 0.5]], ['Dilimleyip servis edin.']),
+  R('mix', 'side', 'yan-kis-salata', 'Havuçlu Lahana Salatası', 10, ['sebze'],
+    [['lahana', 250], ['havuç', 150], ['limon', 0.5], ['zeytinyağı', 20], ['tuz', 1]],
+    ['Lahanayı ince doğrayıp tuzla ovun.', 'Havucu rendeleyin.', 'Limon ve zeytinyağıyla karıştırın.']),
+  R('mix', 'side', 'yan-coban', 'Çoban Salatası', 10, ['sebze'],
+    [['domates', 300], ['salatalık', 200], ['biber', 60], ['soğan', 50], ['limon', 0.5], ['zeytinyağı', 20]],
+    ['Sebzeleri küçük küçük doğrayın.', 'Limon ve zeytinyağıyla karıştırın.']),
+  R('mix', 'side', 'yan-yesil', 'Yeşil Salata', 5, ['sebze'],
+    [['marul', 250], ['salatalık', 100], ['limon', 0.5], ['zeytinyağı', 20]],
+    ['Marulu yıkayıp doğrayın.', 'Salatalığı ekleyin, limon ve zeytinyağıyla karıştırın.']),
+  R('mix', 'side', 'yan-yogurt', 'Yoğurt', 0, [], [['yoğurt', 400]], ['Kaselere paylaştırın.']),
+  R('mix', 'side', 'yan-cacik', 'Cacık', 10, [],
+    [['yoğurt', 400], ['salatalık', 200], ['sarımsak', 5], ['nane', 1]],
+    ['Salatalığı rendeleyin.', 'Yoğurt, ezilmiş sarımsak, nane ve biraz suyla karıştırın.']),
+  R('mix', 'side', 'yan-corba', 'Başlangıç: Mercimek Çorbası', 30, ['corba'],
+    [['kırmızı mercimek', 140], ['soğan', 80], ['havuç', 80], ['zeytinyağı', 15], ['kimyon', 1], ['tuz', 1]],
+    ['Soğan ve havucu zeytinyağında kavurun.', 'Mercimeği ve 1 litre suyu ekleyip yumuşayana kadar pişirin.', 'Blenderdan geçirin, kimyon ve tuz ekleyin.']),
 ];
 
 /* ---------- Alerjen hesaplama ---------- */
@@ -908,7 +951,7 @@ function seasonInfo(recipe, month) {
    ========================================================= */
 const CARB_100G = {
   'kırmızı mercimek': 50, 'nohut': 45, 'kuru fasulye': 40, 'bulgur': 69, 'pirinç': 78, 'makarna': 70,
-  'erişte': 70, 'un': 72, 'yulaf': 58, 'grieß (irmik)': 70, 'şeker': 100, 'bal': 82, 'pekmez': 75,
+  'erişte': 70, 'un': 72, 'yufka': 55, 'yulaf': 58, 'grieß (irmik)': 70, 'şeker': 100, 'bal': 82, 'pekmez': 75,
   'marmelat': 60, 'bisküvi': 70, 'baklava (hazır)': 50, 'bitter çikolata': 30, 'kakao': 12,
   'patates': 16, 'havuç': 7, 'soğan': 8, 'domates': 3, 'domates salçası': 15, 'biber salçası': 15,
   'patlıcan': 3, 'kabak': 2, 'biber': 4, 'ıspanak': 1, 'pırasa': 6, 'karnabahar': 3,
@@ -940,3 +983,24 @@ for (const r of RECIPES) {
   r.carbs = Math.round(carbsPerServing(r));
   r.addedSugar = addedSugarPerServing(r);
 }
+
+/* =========================================================
+   v15: HAFTA İSKELETİ — kahvaltı türleri ve saklanabilir yemekler
+   ========================================================= */
+const BREAKFAST_TYPES = [
+  { id: 'yumurta', label: 'Yumurta / omlet', ids: ['haslanmis-yumurta', 'omlet', 'oeufs', 'frittata'] },
+  { id: 'menemen', label: 'Menemen', ids: ['menemen', 'strapatsada'] },
+  { id: 'tost', label: 'Tost', ids: ['kasarli-tost'] },
+  { id: 'broetchen', label: 'Belegtes Brötchen', ids: ['belegtes-broetchen', 'eier-broetchen', 'vollkorn'] },
+  { id: 'hamurisi', label: 'Poğaça / börek', ids: ['peynirli-pogaca', 'peynirli-borek'] },
+  { id: 'klasik', label: 'Klasik kahvaltı sofrası', ids: ['kahvalti-klasik', 'vegan-kahvalti'] },
+  { id: 'simit', label: 'Simit', ids: ['simit-lor', 'koulouri'] },
+  { id: 'tatli', label: 'Tatlı / yulaf', ids: ['lorlu-tost', 'tahin-pekmez', 'yulaf', 'yogurt-bal', 'broetchen', 'cornetto', 'croissant-kahvalti', 'tartines', 'pane-burro'] },
+];
+/* Ertesi gün de lezzetli olan, 2 günlük pişirmeye uygun yemekler */
+const KEEPS = new Set(['kuru-fasulye', 'nohut-yemegi', 'etli-taze-fasulye', 'karniyarik', 'tavuk-sote', 'firin-tavuk',
+  'mercimek-koftesi', 'etli-karnabahar', 'etli-bezelye', 'lahana-sarma', 'cacciatore', 'pollo-forno', 'lazanya', 'ratatouille',
+  'coq-au-vin', 'gratin-dauphinois', 'fricasse', 'bourguignon', 'linseneintopf', 'frikadellen', 'rouladen', 'sauerbraten',
+  'moussaka', 'gemista', 'pastitsio', 'briam', 'gigantes', 'in-tavuk-kori', 'in-mercimek-dal', 'in-tavuk-tikka']);
+/* Kalanı ertesi gün öğle yemeği olarak uygun olmayanlar */
+const NOT_FOR_LUNCH = new Set(['carbonara', 'risotto-funghi', 'ispanak', 'steak-frites', 'salade-lyonnaise', 'jp-ramen', 'cn-noodle-corbasi']);
