@@ -1407,3 +1407,9 @@
 .season-badge { color: var(--color-accent); font-weight: 600; white-space: nowrap; }
 .season-line { background: var(--color-olive-soft); border-radius: var(--radius-md); padding: 8px 12px; margin: 12px 0; }
 .season-line p { margin: 3px 0; font-size: var(--text-sm); }
+
+/* v10: diyabet */
+.carb-badge { color: var(--color-blue); font-weight: 600; white-space: nowrap; }
+.diabetes-box { background: var(--color-blue-soft); border-radius: var(--radius-md); padding: 10px 12px; margin: 12px 0; }
+.diabetes-box p { margin: 4px 0; font-size: var(--text-sm); }
+.diabetes-carbs { font-size: var(--text-base) !important; }

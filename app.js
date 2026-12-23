@@ -158,6 +158,10 @@ function recipeExcluded(recipe, st) {
     if (st.diet.style === 'vegan' && !recipe.tags.includes('vegan')) return true;
     if (st.diet.style === 'veg' && !recipe.tags.includes('vegan') && !recipe.tags.includes('vejetaryen')) return true;
     if (st.diet.halal && names.some((n) => PORK_ING.has(n))) return true;
+    /* Diyabet: porsiyon başına 5 g'dan fazla eklenmiş şeker (şeker, bal, pekmez, reçel…) içerenler çıkar */
+    if (st.diet.diabetes && recipe.addedSugar > 5) return true;
+    /* Diyabet: çok yüksek karbonhidratlı ana yemekler (porsiyon > 85 g) önerilmez */
+    if (st.diet.diabetes && (recipe.meal === 'dinner' || recipe.meal === 'lunch') && recipe.carbs > 85) return true;
   }
   const banned = [...st.dislikes, ...st.excludeFree];
   return names.some((n) => banned.some((b) => b && n.toLowerCase().includes(b.toLowerCase())));
@@ -225,7 +229,7 @@ function poolsFor(st) {
     otherDinners: RECIPES.filter((r) => r.meal === 'dinner' && !inSel(r) && ok(r)),
     breakfasts: widen(mk('breakfast'), 1),
     lunches: widen(mk('lunch'), 1),
-    desserts: widen(mk('dessert'), 1),
+    desserts: widen(mk('dessert', (r) => inSel(r) || r.cuisine === 'mix'), 1),
     lunchboxes: widen(mk('lunchbox', (r) => inSel(r) || r.cuisine === 'mix'), 1),
     guests: widen(mk('dinner', (r) => r.guest && inSel(r)), 1).filter((r) => r.guest),
     dietWideCuisine: widened,
@@ -238,6 +242,15 @@ function seasonFactor(r, st) {
   if (!st.diet || !st.diet.seasonal) return 1;
   const { score } = seasonInfo(r, CUR_MONTH);
   return Math.min(2.5, Math.max(0.35, Math.exp(0.45 * score)));
+}
+/* Diyabet: düşük karbonhidratlı, lifli/baklagilli yemekleri öne çıkar */
+function diabetesFactor(r, st) {
+  if (!st.diet || !st.diet.diabetes) return 1;
+  const legume = r.tags.includes('baklagil');
+  const adj = legume ? r.carbs * 0.65 : r.carbs; /* baklagil: lifli, kan şekerini yavaş yükseltir */
+  let f = adj <= 35 ? 1.6 : adj <= 55 ? 1.1 : adj <= 75 ? 0.6 : 0.25;
+  if (legume || r.tags.includes('sebze') || r.tags.includes('diyabet')) f *= 1.25;
+  return f;
 }
 function tasteFactor(r, taste) {
   if (!taste) return 1;
@@ -276,7 +289,7 @@ function buildPlan(st) {
   const wOf = (r) => cuisineWeight(r.cuisine, st);
   let bCycle = [];
   if (homeP > 0) {
-    for (let i = 0; i < 7; i++) bCycle.push(weightedPick(pools.breakfasts, (r) => wOf(r) * seasonFactor(r, st)));
+    for (let i = 0; i < 7; i++) bCycle.push(weightedPick(pools.breakfasts, (r) => wOf(r) * seasonFactor(r, st) * diabetesFactor(r, st)));
   }
 
   /* Beslenme çantası: iş/okul gidenler için */
@@ -292,7 +305,7 @@ function buildPlan(st) {
   let relaxedBest = null;
 
   /* Tat testi sonucu: beğenilen yemek/türler öne çıkar, beğenilmeyenler geri düşer */
-  const dOf = (r) => wOf(r) * tasteFactor(r, st.taste) * seasonFactor(r, st);
+  const dOf = (r) => wOf(r) * tasteFactor(r, st.taste) * seasonFactor(r, st) * diabetesFactor(r, st);
   for (let iter = 0; iter < 600; iter++) {
     const pick = weightedSample(pools.dinners, 7, dOf);
     const ok = satisfiesRules(pick, activeRules);
@@ -312,7 +325,10 @@ function buildPlan(st) {
       (st.diet && st.diet.light
         ? Math.min(pick.filter((r) => r.tags.some((t) => LIGHT_TAGS.includes(t))).length, 4) * 3 : 0);
     const inRange = total >= st.budgetMin && total <= st.budgetMax;
-    const cand = { pick, total, score, ok, distance: Math.abs(total - mid), _in: inRange };
+    /* Diyabet: haftalık ortalama karbonhidrat yükseldikçe adayı geri it */
+    const carbPenalty = st.diet && st.diet.diabetes
+      ? Math.max(0, pick.reduce((a, r) => a + r.carbs, 0) / pick.length - 40) * 1.5 : 0;
+    const cand = { pick, total, score, ok, distance: Math.abs(total - mid) + carbPenalty, _in: inRange };
     if (ok) {
       if (!best) best = cand;
       else if (inRange && !best._in) best = cand;
@@ -443,7 +459,7 @@ function loadState(fromData) {
     };
     state.cuisines = new Set(d.cuisines || ['tr']);
     state.cuisineWeights = d.cuisineWeights || {};
-    state.diet = Object.assign({ style: 'normal', halal: false, athlete: false, light: false, seasonal: true }, d.diet);
+    state.diet = Object.assign({ style: 'normal', halal: false, athlete: false, light: false, seasonal: true, diabetes: false }, d.diet);
     if (Array.isArray(d.members) && d.members.length) state.members = d.members;
     state.budgetMin = d.budgetMin || state.budgetMin;
     state.budgetMax = d.budgetMax || state.budgetMax;
@@ -578,7 +594,7 @@ const state = {
   })(),
   cuisines: new Set(['tr']),
   cuisineWeights: { tr: 5 },
-  diet: { style: 'normal', halal: false, athlete: false, light: false, seasonal: true },
+  diet: { style: 'normal', halal: false, athlete: false, light: false, seasonal: true, diabetes: false },
   members: [
     { age: 35, gender: 'e', morning: 'ev' },
     { age: 33, gender: 'k', morning: 'ev' },
@@ -718,6 +734,7 @@ function dietExtraOptions() {
     ['athlete', t('Sporcu (protein ağırlıklı)')],
     ['light', t('Diyet (hafif yemekler öncelikli)')],
     ['seasonal', t('Mevsim sebze-meyveleri öncelikli')],
+    ['diabetes', t('Diyabet dostu (şekersiz, karbonhidrat kontrollü)')],
   ];
 }
 
@@ -895,7 +912,7 @@ function tagPill(tag) {
   const labels = {
     vegan: 'Vegan', vejetaryen: 'Vejetaryen', balik: 'Balık', pratik: 'Pratik', corba: 'Çorba',
     baklagil: 'Baklagil', tahil: 'Pilav/Bulgur', makarna: 'Makarna', etli: 'Etli', tavuk: 'Tavuk',
-    sebze: 'Sebze', misafir: 'Misafir', firin: 'Fırın', ozel: 'Özel',
+    sebze: 'Sebze', misafir: 'Misafir', firin: 'Fırın', ozel: 'Özel', diyabet: 'Şekersiz',
   };
   const label = tTag(tag) || labels[tag];
   return label ? `<span class="tag t-${tag}">${label}</span>` : '';
@@ -943,6 +960,10 @@ function renderResults() {
   } else if (r.total > r.budgetMax) {
     notes.push(tFmt('Plan bütçe üst sınırınızı {v} aşıyor. Daha uygun mutfaklar ekleyin, elemeleri azaltın veya bütçeyi yükseltin.', { v: fmtEur(r.total - r.budgetMax) }));
   }
+  if (state.diet.diabetes) {
+    const avg = Math.round(r.plan.reduce((a, d) => a + d.dinner.carbs, 0) / r.plan.length);
+    notes.push(tFmt('Diyabet modu: şekerli tarifler çıkarıldı, düşük karbonhidratlı ve lifli yemeklere öncelik verildi. Akşam yemekleri ortalama ≈ {g} g karbonhidrat/porsiyon.', { g: avg }));
+  }
   if (r.mustFreeApplied) notes.push(tFmt('"{x}" içeren en az 2 yemek plana alındı.', { x: escapeHtml(r.mustFreeName) }));
   if (!r.rulesSatisfied) notes.push(t('Bazı şartlar eleme kurallarıyla çakıştığı için uygulanamadı.'));
   if (state.diet.style === 'vegan') notes.push(t('Vegan seçim: tüm tarifler bitkisel.'));
@@ -983,7 +1004,7 @@ function renderResults() {
         : `${fmtEur(recipeCost(meal) / meal.serves)}${t('/porsiyon')}`;
       btn.innerHTML = `
         <span class="meal-name">${displayName(meal)}${extraBadge || ''}</span>
-        <span class="meal-meta">${meal.time} ${t('dk')} · ${perServing}${seasonInfo(meal, CUR_MONTH).inS.length && seasonInfo(meal, CUR_MONTH).score > 0 ? ` · <span class="season-badge">🌿 ${t('mevsiminde')}</span>` : ''}</span>`;
+        <span class="meal-meta">${meal.time} ${t('dk')} · ${perServing}${seasonInfo(meal, CUR_MONTH).inS.length && seasonInfo(meal, CUR_MONTH).score > 0 ? ` · <span class="season-badge">🌿 ${t('mevsiminde')}</span>` : ''}${state.diet.diabetes ? ` · <span class="carb-badge">≈ ${meal.carbs} ${t('g KH')}</span>` : ''}</span>`;
       btn.addEventListener('click', () => openModal(meal, { day: day.day, scale: dinner.scale }));
       slot.append(lab, btn);
       return slot;
@@ -1143,7 +1164,7 @@ function toggleExtra(kind, dayName) {
   const used = Object.values(state.extras[kind]);
   let candidates = pool.filter((r) => !used.includes(r));
   if (!candidates.length) candidates = pool;
-  state.extras[kind][dayName] = weightedPick(candidates, (x) => cuisineWeight(x.cuisine, state) * seasonFactor(x, state));
+  state.extras[kind][dayName] = weightedPick(candidates, (x) => cuisineWeight(x.cuisine, state) * seasonFactor(x, state) * diabetesFactor(x, state));
   renderResults();
   saveState();
 }
@@ -1160,7 +1181,7 @@ function toggleGuest(dayName) {
     const used = Object.values(state.guestRecipes);
     let candidates = pool.filter((r) => !used.includes(r));
     if (!candidates.length) candidates = pool;
-    state.guestRecipes[dayName] = weightedPick(candidates, (x) => cuisineWeight(x.cuisine, state) * seasonFactor(x, state));
+    state.guestRecipes[dayName] = weightedPick(candidates, (x) => cuisineWeight(x.cuisine, state) * seasonFactor(x, state) * diabetesFactor(x, state));
     toast(`${tDay(dayName)}: ${t('Misafir menüsü eklendi. Malzemeler otomatik artırılır.')}`);
   }
   renderResults();
@@ -1203,6 +1224,7 @@ function openModal(recipe, ctx) {
       const unit = ing.unit === 'g' ? 'g' : tUnit(ing.unit);
       return `<li><span>${tIng(name)}</span><span>${q} ${unit}</span></li>`;
     }).join('')}</ul>
+    ${diabetesBlock(recipe)}
     ${seasonLine(recipe)}
     ${equipTips(recipe)}
     <h4>${t('Hazırlanışı')}</h4>
@@ -1223,6 +1245,24 @@ function nutritionBlock(recipe) {
         <span class="nutri-src">${t('Kaynağı:')} ${[...new Set(sources)].map(tIng).join(', ')}</span></div></li>`;
     }).join('')}</ul>
     <p class="nutri-note">${t('Genel bilgilendirmedir, tıbbi tavsiye değildir. Değerler malzemelerin bilinen başlıca besin kaynaklarına göre gösterilir.')}</p>`;
+}
+function diabetesBlock(recipe) {
+  if (!state.diet.diabetes) return '';
+  const names = recipe.ingredients.map(([n]) => n);
+  const has = (...xs) => xs.some((x) => names.includes(x));
+  const tips = [];
+  if (recipe.tags.includes('baklagil')) tips.push(t('Baklagiller lifli olduğu için kan şekerini daha yavaş yükseltir.'));
+  if (has('pirinç')) tips.push(t('Beyaz pirinç yerine bulgur veya esmer pirinç kullanın, porsiyonu küçük tutun.'));
+  if (has('makarna', 'erişte')) tips.push(t('Tam buğday makarna tercih edin ve al dente pişirin.'));
+  if (has('patates')) tips.push(t('Patates porsiyonunu küçük tutun, yanına bol salata ekleyin.'));
+  if (has('ekmek', 'brötchen', 'simit', 'croissant')) tips.push(t('Beyaz ekmek yerine tam tahıllı ekmek seçin.'));
+  if (recipe.carbs > 60) tips.push(t('Karbonhidratı yüksek bir yemek: porsiyonu küçültüp yanına salata veya yoğurt ekleyin.'));
+  const ke = (recipe.carbs / 10).toLocaleString(state.lang, { maximumFractionDigits: 1 });
+  return `<div class="diabetes-box">
+    <p class="diabetes-carbs"><strong>≈ ${recipe.carbs} ${t('g karbonhidrat / porsiyon')}</strong> · ≈ ${ke} ${t('KE')}</p>
+    ${tips.map((x) => `<p>• ${x}</p>`).join('')}
+    <p class="nutri-note">${t('Karbonhidrat değerleri malzemelerden hesaplanan tahminlerdir. Doktorunuzun veya diyetisyeninizin önerileri her zaman önceliklidir.')}</p>
+  </div>`;
 }
 function seasonLine(recipe) {
   const { inS, outS } = seasonInfo(recipe, CUR_MONTH);

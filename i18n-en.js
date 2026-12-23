@@ -515,3 +515,25 @@ Object.assign(window.I18N.en.ui, {
   "Şu an mevsiminde:": "In season now:",
   "Mevsim dışı (ithal/sera):": "Out of season (imported/greenhouse):",
 });
+
+/* ---- v10: diyabet ---- */
+Object.assign(window.I18N.en.ui, {
+  "Diyabet dostu (şekersiz, karbonhidrat kontrollü)": "Diabetes-friendly (no sugar, carb-controlled)",
+  "g KH": "g carbs",
+  "g karbonhidrat / porsiyon": "g carbs / serving",
+  "KE": "CU",
+  "Baklagiller lifli olduğu için kan şekerini daha yavaş yükseltir.": "Legumes are high in fibre and raise blood sugar more slowly.",
+  "Beyaz pirinç yerine bulgur veya esmer pirinç kullanın, porsiyonu küçük tutun.": "Use bulgur or brown rice instead of white rice and keep the portion small.",
+  "Tam buğday makarna tercih edin ve al dente pişirin.": "Choose whole-wheat pasta and cook it al dente.",
+  "Patates porsiyonunu küçük tutun, yanına bol salata ekleyin.": "Keep the potato portion small and add plenty of salad.",
+  "Beyaz ekmek yerine tam tahıllı ekmek seçin.": "Choose wholegrain bread instead of white bread.",
+  "Karbonhidratı yüksek bir yemek: porsiyonu küçültüp yanına salata veya yoğurt ekleyin.": "High-carb dish: make the portion smaller and add salad or yogurt.",
+  "Karbonhidrat değerleri malzemelerden hesaplanan tahminlerdir. Doktorunuzun veya diyetisyeninizin önerileri her zaman önceliklidir.": "Carb values are estimates calculated from the ingredients. Your doctor's or dietitian's advice always comes first.",
+  "Diyabet modu: şekerli tarifler çıkarıldı, düşük karbonhidratlı ve lifli yemeklere öncelik verildi. Akşam yemekleri ortalama ≈ {g} g karbonhidrat/porsiyon.": "Diabetes mode: sugary recipes were removed, low-carb and high-fibre dishes were preferred. Dinners average ≈ {g} g carbs/serving.",
+});
+(function (R) {
+  R["firin-elma"] = { name: "Baked Cinnamon Apples with Walnuts", steps: ["Preheat the oven to 180 °C.", "Halve the apples and remove the cores.", "Sprinkle with cinnamon and chopped walnuts and bake for 20–25 minutes.", "Serve warm with a spoonful of yogurt."] };
+  R["berry-yogurt"] = { name: "Yogurt Bowl with Forest Berries", steps: ["Let the frozen berries thaw for 10 minutes.", "Divide the yogurt into bowls.", "Top with the berries and chopped walnuts."] };
+  R["kakaolu-yogurt"] = { name: "Cocoa Walnut Yogurt", steps: ["Stir the yogurt with cocoa and cinnamon until smooth.", "Divide into bowls.", "Sprinkle with chopped walnuts and serve cold."] };
+})(window.I18N.en.recipes);
+window.I18N.en.tags = Object.assign(window.I18N.en.tags || {}, { diyabet: 'Sugar-free' });

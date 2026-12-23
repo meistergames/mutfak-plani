@@ -729,6 +729,17 @@ const RECIPES = [
   R('mix', 'lunchbox', 'lb-humus-sandvic', 'Humuslu Sebzeli Sandviç', 15, ['pratik', 'baklagil'],
     [['ekmek', 1], ['nohut', 60], ['tahin', 15], ['limon', 0.25], ['salatalık', 60], ['domates', 80]],
     ['Haşlanmış nohudu tahin ve limonla ezerek humus yapın (akşamdan da olur).', 'Ekmeğe humusu sürün.', 'Salatalık ve domates dilimleriyle doldurup paketleyin.']),
+
+  /* ================= ŞEKERSİZ TATLILAR (diyabet dostu) ================= */
+  R('mix', 'dessert', 'firin-elma', 'Fırında Tarçınlı Cevizli Elma', 30, ['dessert', 'diyabet'],
+    [['elma', 600], ['ceviz', 40], ['tarçın', 1], ['yoğurt', 200]],
+    ['Fırını 180 °C\'ye ısıtın.', 'Elmaları ikiye kesip çekirdek yuvasını oyun.', 'Üzerine tarçın ve kırılmış ceviz serpip 20–25 dakika fırınlayın.', 'Bir kaşık yoğurtla ılık servis edin.']),
+  R('mix', 'dessert', 'berry-yogurt', 'Yoğurtlu Orman Meyvesi Kasesi', 5, ['dessert', 'diyabet', 'pratik'],
+    [['yoğurt', 500], ['karışık berry (donmuş)', 300], ['ceviz', 40]],
+    ['Donmuş meyveleri 10 dakika oda sıcaklığında bekletin.', 'Yoğurdu kaselere paylaştırın.', 'Üzerine meyveleri ve kırılmış cevizi ekleyin.']),
+  R('mix', 'dessert', 'kakaolu-yogurt', 'Kakaolu Cevizli Yoğurt', 5, ['dessert', 'diyabet', 'pratik'],
+    [['yoğurt', 500], ['kakao', 15], ['ceviz', 40], ['tarçın', 1]],
+    ['Yoğurdu kakao ve tarçınla pürüzsüz olana kadar karıştırın.', 'Kaselere paylaştırın.', 'Üzerine kırılmış ceviz serpip soğuk servis edin.']),
 ];
 
 /* ---------- Alerjen hesaplama ---------- */
@@ -888,4 +899,44 @@ function seasonInfo(recipe, month) {
     (m.includes(month) ? inS : outS).push(name);
   }
   return { inS, outS, score: inS.length - outS.length };
+}
+
+/* =========================================================
+   v10: DİYABET — tahmini karbonhidrat (porsiyon başı)
+   100 g çiğ/kuru ürün başına yaklaşık sindirilebilir karbonhidrat (g).
+   Adet ile ölçülenler için adet başına gram. Değerler tahminidir.
+   ========================================================= */
+const CARB_100G = {
+  'kırmızı mercimek': 50, 'nohut': 45, 'kuru fasulye': 40, 'bulgur': 69, 'pirinç': 78, 'makarna': 70,
+  'erişte': 70, 'un': 72, 'yulaf': 58, 'grieß (irmik)': 70, 'şeker': 100, 'bal': 82, 'pekmez': 75,
+  'marmelat': 60, 'bisküvi': 70, 'baklava (hazır)': 50, 'bitter çikolata': 30, 'kakao': 12,
+  'patates': 16, 'havuç': 7, 'soğan': 8, 'domates': 3, 'domates salçası': 15, 'biber salçası': 15,
+  'patlıcan': 3, 'kabak': 2, 'biber': 4, 'ıspanak': 1, 'pırasa': 6, 'karnabahar': 3,
+  'dondurulmuş bezelye': 9, 'taze fasulye': 4, 'mantar': 1, 'brokoli': 3, 'salatalık': 2, 'marul': 1,
+  'lahana': 4, 'kereviz': 2, 'süt': 5, 'yoğurt': 4, 'lor': 3, 'beyaz peynir': 1, 'süt kreması': 3,
+  'mascarpone': 4, 'tahin': 10, 'elma': 12, 'portakal': 9, 'karışık berry (donmuş)': 7, 'ceviz': 7,
+  'soya sosu': 5, 'mozzarella': 1, 'zeytin': 1,
+};
+const CARB_ADET = {
+  'ekmek': 50, 'brötchen': 25, 'simit': 60, 'croissant': 25, 'tortilla': 25, 'lahmacun': 35,
+  'muz': 25, 'avokado': 2, 'limon': 2,
+};
+const ADDED_SUGAR = ['şeker', 'bal', 'pekmez', 'marmelat', 'baklava (hazır)', 'bisküvi'];
+function carbsPerServing(recipe) {
+  const serves = recipe.serves || 4;
+  let g = 0;
+  for (const [name, qty] of recipe.ingredients) {
+    const unit = ING[name].unit;
+    if (unit === 'g' && CARB_100G[name] != null) g += qty * CARB_100G[name] / 100;
+    else if (unit === 'adet' && CARB_ADET[name] != null) g += qty * CARB_ADET[name];
+  }
+  return g / serves;
+}
+function addedSugarPerServing(recipe) {
+  const serves = recipe.serves || 4;
+  return recipe.ingredients.reduce((s, [n, q]) => s + (ADDED_SUGAR.includes(n) && ING[n].unit === 'g' ? q : 0), 0) / serves;
+}
+for (const r of RECIPES) {
+  r.carbs = Math.round(carbsPerServing(r));
+  r.addedSugar = addedSugarPerServing(r);
 }

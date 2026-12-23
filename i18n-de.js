@@ -517,3 +517,25 @@ Object.assign(window.I18N.de.ui, {
   "Şu an mevsiminde:": "Gerade Saison:",
   "Mevsim dışı (ithal/sera):": "Nicht in Saison (Import/Gewächshaus):",
 });
+
+/* ---- v10: diyabet ---- */
+Object.assign(window.I18N.de.ui, {
+  "Diyabet dostu (şekersiz, karbonhidrat kontrollü)": "Diabetesfreundlich (ohne Zucker, KH-kontrolliert)",
+  "g KH": "g KH",
+  "g karbonhidrat / porsiyon": "g Kohlenhydrate / Portion",
+  "KE": "KE",
+  "Baklagiller lifli olduğu için kan şekerini daha yavaş yükseltir.": "Hülsenfrüchte sind ballaststoffreich und lassen den Blutzucker langsamer steigen.",
+  "Beyaz pirinç yerine bulgur veya esmer pirinç kullanın, porsiyonu küçük tutun.": "Statt weißem Reis Bulgur oder Naturreis verwenden, Portion klein halten.",
+  "Tam buğday makarna tercih edin ve al dente pişirin.": "Vollkornnudeln wählen und al dente kochen.",
+  "Patates porsiyonunu küçük tutun, yanına bol salata ekleyin.": "Kartoffelportion klein halten und viel Salat dazu essen.",
+  "Beyaz ekmek yerine tam tahıllı ekmek seçin.": "Vollkornbrot statt Weißbrot wählen.",
+  "Karbonhidratı yüksek bir yemek: porsiyonu küçültüp yanına salata veya yoğurt ekleyin.": "Kohlenhydratreiches Gericht: Portion verkleinern und Salat oder Joghurt dazu essen.",
+  "Karbonhidrat değerleri malzemelerden hesaplanan tahminlerdir. Doktorunuzun veya diyetisyeninizin önerileri her zaman önceliklidir.": "Die Kohlenhydratwerte sind aus den Zutaten geschätzt. Die Empfehlungen Ihrer Ärztin, Ihres Arztes oder Ihrer Ernährungsberatung haben immer Vorrang.",
+  "Diyabet modu: şekerli tarifler çıkarıldı, düşük karbonhidratlı ve lifli yemeklere öncelik verildi. Akşam yemekleri ortalama ≈ {g} g karbonhidrat/porsiyon.": "Diabetes-Modus: Zuckerhaltige Rezepte wurden entfernt, kohlenhydratarme und ballaststoffreiche Gerichte bevorzugt. Abendessen im Schnitt ≈ {g} g Kohlenhydrate/Portion.",
+});
+(function (R) {
+  R["firin-elma"] = { name: "Gebackener Zimtapfel mit Walnüssen", steps: ["Ofen auf 180 °C vorheizen.", "Äpfel halbieren und das Kerngehäuse entfernen.", "Mit Zimt und gehackten Walnüssen bestreuen und 20–25 Minuten backen.", "Lauwarm mit einem Löffel Joghurt servieren."] };
+  R["berry-yogurt"] = { name: "Joghurt-Bowl mit Waldbeeren", steps: ["Gefrorene Beeren 10 Minuten antauen lassen.", "Joghurt auf Schalen verteilen.", "Beeren und gehackte Walnüsse darauf geben."] };
+  R["kakaolu-yogurt"] = { name: "Kakao-Walnuss-Joghurt", steps: ["Joghurt mit Kakao und Zimt glatt rühren.", "Auf Schalen verteilen.", "Mit gehackten Walnüssen bestreuen und kalt servieren."] };
+})(window.I18N.de.recipes);
+window.I18N.de.tags = Object.assign(window.I18N.de.tags || {}, { diyabet: 'Ohne Zucker' });
