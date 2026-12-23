@@ -102,6 +102,7 @@ const ING = {
   'köri': { cat: 'baharat', ppu: 0.05, unit: 'tk' },
   'zerdeçal': { cat: 'baharat', ppu: 0.04, unit: 'tk' },
   'schinken (jambon)': { cat: 'et', ppu: 0.02, unit: 'g' },
+  'sucuk': { cat: 'et', ppu: 0.016, unit: 'g' },
   'bratwurst': { cat: 'et', ppu: 0.018, unit: 'g' },
   'speck (domuz pastırması)': { cat: 'et', ppu: 0.028, unit: 'g' },
   'grieß (irmik)': { cat: 'temel', ppu: 0.004, unit: 'g' },
@@ -128,7 +129,7 @@ const ALLERGEN_MAP = [
   ['susam', ['tahin']],
   ['balık', ['somon', 'ton balığı']],
   ['kuruyemiş', ['ceviz']],
-  ['kırmızı et', ['dana kıyma', 'kuşbaşı dana et']],
+  ['kırmızı et', ['dana kıyma', 'kuşbaşı dana et', 'sucuk']],
   ['tavuk', ['tavuk göğsü', 'tavuk but']],
   ['domuz', ['schinken', 'bratwurst', 'speck']],
 ];
@@ -759,6 +760,25 @@ const RECIPES = [
     [['yufka', 400], ['beyaz peynir', 200], ['yumurta', 2], ['süt', 200], ['sıvı yağ', 50], ['maydanoz', 1]],
     ['Süt, yumurta ve yağı çırpın.', 'Yufkaları tepsiye sererken aralarına bu karışımdan sürün.', 'Ortaya peynir ve maydanozu yayın, kalan yufkaları kapatın.', '190 °C fırında 30–35 dakika kızarana kadar pişirin.']),
 
+  R('tr', 'breakfast', 'krep', 'Krep', 25, ['kahvalti'],
+    [['un', 200], ['süt', 400], ['yumurta', 2], ['tereyağı', 20], ['kaşar peyniri', 80], ['marmelat', 20]],
+    ['Un, süt ve yumurtayı pürüzsüz olana kadar çırpın, 10 dakika dinlendirin.', 'Tavayı hafifçe yağlayıp ince krepler pişirin.', 'İçine peynir ya da marmelat koyup sarın.']),
+  R('tr', 'breakfast', 'gozleme', 'Peynirli Gözleme', 25, ['kahvalti'],
+    [['yufka', 300], ['beyaz peynir', 160], ['maydanoz', 1], ['tereyağı', 20]],
+    ['Peyniri maydanozla karıştırın.', 'Yufkaların içine yayıp katlayın.', 'Tavada iki yüzünü de kızartın.', 'Üzerine az tereyağı sürüp sıcak servis edin.']),
+  R('tr', 'breakfast', 'yumurtali-ekmek', 'Yumurtalı Ekmek', 15, ['kahvalti', 'pratik'],
+    [['ekmek', 1], ['yumurta', 4], ['süt', 100], ['sıvı yağ', 20], ['beyaz peynir', 80]],
+    ['Yumurta ve sütü çırpın.', 'Ekmek dilimlerini karışıma batırın.', 'Az yağlı tavada iki yüzünü kızartın.', 'Peynirle servis edin.']),
+  R('tr', 'breakfast', 'pisi', 'Pişi', 50, ['kahvalti'],
+    [['un', 400], ['maya', 1], ['tuz', 1], ['sıvı yağ', 80], ['beyaz peynir', 120]],
+    ['Un, maya, tuz ve ılık suyla yumuşak bir hamur yoğurun, 30 dakika mayalandırın.', 'Parçalar koparıp elinizle açın.', 'Kızgın yağda iki yüzünü kızartın, kâğıt havluya alın.', 'Peynirle servis edin.']),
+  R('tr', 'breakfast', 'patatesli-yumurta', 'Patatesli Yumurta', 20, ['kahvalti', 'pratik'],
+    [['patates', 400], ['yumurta', 5], ['sıvı yağ', 20], ['ekmek', 1, true]],
+    ['Patatesleri küçük küp doğrayıp tavada yumuşayana kadar pişirin.', 'Yumurtaları üzerine kırın.', 'Kısık ateşte pişirip ekmekle servis edin.']),
+  R('tr', 'breakfast', 'sucuklu-yumurta', 'Sucuklu Yumurta', 12, ['kahvalti', 'pratik'],
+    [['sucuk', 120], ['yumurta', 6], ['ekmek', 1, true]],
+    ['Sucuk dilimlerini yağsız tavada hafifçe kızartın.', 'Yumurtaları üzerine kırın.', 'Kısık ateşte pişirip ekmekle servis edin.']),
+
   /* ================= YAN YEMEKLER (v15) — plana, listeye ve maliyete girer ================= */
   R('mix', 'side', 'yan-pilav', 'Pirinç Pilavı', 25, ['tahil'],
     [['pirinç', 240], ['sıvı yağ', 20], ['tuz', 1]],
@@ -812,7 +832,7 @@ function allergensOf(recipe) {
    tereyağlı bir çorba yanlışlıkla "vegan" görünmez. */
 const MEAT_FISH_ING = new Set([
   'dana kıyma', 'kuşbaşı dana et', 'tavuk göğsü', 'tavuk but',
-  'schinken (jambon)', 'bratwurst', 'speck (domuz pastırması)',
+  'schinken (jambon)', 'bratwurst', 'speck (domuz pastırması)', 'sucuk',
   'somon fileto', 'ton balığı konserve', 'lahmacun',
 ]);
 const ANIMAL_ING = new Set([
@@ -987,15 +1007,17 @@ for (const r of RECIPES) {
 /* =========================================================
    v15: HAFTA İSKELETİ — kahvaltı türleri ve saklanabilir yemekler
    ========================================================= */
+/* w: ne sıklıkta çıkacağı (kapalı liste değil; hepsi çıkabilir). */
 const BREAKFAST_TYPES = [
-  { id: 'yumurta', label: 'Yumurta / omlet', ids: ['haslanmis-yumurta', 'omlet', 'oeufs', 'frittata'] },
-  { id: 'menemen', label: 'Menemen', ids: ['menemen', 'strapatsada'] },
-  { id: 'tost', label: 'Tost', ids: ['kasarli-tost'] },
-  { id: 'broetchen', label: 'Belegtes Brötchen', ids: ['belegtes-broetchen', 'eier-broetchen', 'vollkorn'] },
-  { id: 'hamurisi', label: 'Poğaça / börek', ids: ['peynirli-pogaca', 'peynirli-borek'] },
-  { id: 'klasik', label: 'Klasik kahvaltı sofrası', ids: ['kahvalti-klasik', 'vegan-kahvalti'] },
-  { id: 'simit', label: 'Simit', ids: ['simit-lor', 'koulouri'] },
-  { id: 'tatli', label: 'Tatlı / yulaf', ids: ['lorlu-tost', 'tahin-pekmez', 'yulaf', 'yogurt-bal', 'broetchen', 'cornetto', 'croissant-kahvalti', 'tartines', 'pane-burro'] },
+  { id: 'yumurta', w: 3, label: 'Yumurta / omlet', ids: ['haslanmis-yumurta', 'omlet', 'patatesli-yumurta', 'sucuklu-yumurta', 'oeufs', 'frittata'] },
+  { id: 'menemen', w: 2, label: 'Menemen', ids: ['menemen', 'strapatsada'] },
+  { id: 'tost', w: 3, label: 'Tost', ids: ['kasarli-tost', 'lorlu-tost', 'yumurtali-ekmek'] },
+  { id: 'broetchen', w: 3, label: 'Brötchen / ekmek', ids: ['belegtes-broetchen', 'eier-broetchen', 'vollkorn', 'broetchen', 'tartines', 'pane-burro'] },
+  { id: 'krep', w: 2, label: 'Krep / gözleme', ids: ['krep', 'gozleme', 'pisi'] },
+  { id: 'hamurisi', w: 2, label: 'Poğaça / börek', ids: ['peynirli-pogaca', 'peynirli-borek'] },
+  { id: 'klasik', w: 2, label: 'Klasik kahvaltı sofrası', ids: ['kahvalti-klasik', 'vegan-kahvalti'] },
+  { id: 'simit', w: 1.5, label: 'Simit', ids: ['simit-lor', 'koulouri'] },
+  { id: 'tatli', w: 1, label: 'Yulaf / tatlı', ids: ['yulaf', 'tahin-pekmez', 'yogurt-bal', 'cornetto', 'croissant-kahvalti'] },
 ];
 /* Ertesi gün de lezzetli olan, 2 günlük pişirmeye uygun yemekler */
 const KEEPS = new Set(['kuru-fasulye', 'nohut-yemegi', 'etli-taze-fasulye', 'karniyarik', 'tavuk-sote', 'firin-tavuk',

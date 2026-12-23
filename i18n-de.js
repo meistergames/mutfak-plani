@@ -649,3 +649,20 @@ Object.assign(window.I18N.de.recipes, {
   "yan-cacik": { name: "Cacık", steps: ["Gurke raspeln.", "Mit Joghurt, zerdrücktem Knoblauch, Minze und etwas Wasser verrühren."] },
   "yan-corba": { name: "Vorspeise: Linsensuppe", steps: ["Zwiebel und Möhre in Olivenöl anbraten.", "Linsen und 1 Liter Wasser zugeben und weich kochen.", "Pürieren, mit Kreuzkümmel und Salz abschmecken."] },
 });
+
+/* ---- v16: kahvaltı çeşitleri ---- */
+Object.assign(window.I18N.de.ui, {
+  "Brötchen / ekmek": "Brötchen / Brot",
+  "Krep / gözleme": "Pfannkuchen / Gözleme",
+  "Yulaf / tatlı": "Hafer / Süßes",
+  "Hepsi açık gelir; yemediklerinizi kapatmanız yeterli.": "Alles ist aktiv; schalten Sie nur aus, was Sie nicht essen.",
+});
+window.I18N.de.ing['sucuk'] = "Sucuk (Knoblauchwurst)";
+Object.assign(window.I18N.de.recipes, {
+  "krep": { name: "Crêpes", steps: ["Mehl, Milch und Eier glatt rühren, 10 Minuten ruhen lassen.", "Pfanne leicht fetten und dünne Crêpes backen.", "Mit Käse oder Marmelade füllen und aufrollen."] },
+  "gozleme": { name: "Gözleme mit Käse", steps: ["Käse mit Petersilie mischen.", "Auf den Yufkablättern verteilen und falten.", "In der Pfanne beidseitig bräunen.", "Mit etwas Butter bestreichen und heiß servieren."] },
+  "yumurtali-ekmek": { name: "Arme Ritter (herzhaft)", steps: ["Eier und Milch verquirlen.", "Brotscheiben darin wenden.", "In wenig Öl beidseitig braten.", "Mit Käse servieren."] },
+  "pisi": { name: "Pişi (frittiertes Fladenbrot)", steps: ["Mehl, Hefe, Salz und lauwarmes Wasser zu weichem Teig kneten, 30 Minuten gehen lassen.", "Stücke abnehmen und flach drücken.", "In heißem Öl beidseitig ausbacken, auf Küchenpapier legen.", "Mit Käse servieren."] },
+  "patatesli-yumurta": { name: "Eier mit Kartoffeln", steps: ["Kartoffeln klein würfeln und in der Pfanne weich braten.", "Eier darüber schlagen.", "Bei schwacher Hitze stocken lassen, mit Brot servieren."] },
+  "sucuklu-yumurta": { name: "Eier mit Sucuk", steps: ["Sucukscheiben ohne Fett leicht anbraten.", "Eier darüber schlagen.", "Bei schwacher Hitze stocken lassen, mit Brot servieren."] },
+});

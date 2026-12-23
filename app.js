@@ -210,10 +210,10 @@ function satisfiesRules(pick, rules) {
   return rules.every((rule) => (counts[rule.tag] || 0) >= rule.min);
 }
 
-/* Kahvaltı: seçilen türlerden, mutfaktan bağımsız; hiçbiri kalmazsa uygun tüm kahvaltılar */
+/* Kahvaltı: mutfaktan bağımsız; yalnızca kapatılan türler çıkar, hiçbiri kalmazsa hepsi */
 function breakfastPool(st, ok) {
   const all = RECIPES.filter((r) => r.meal === 'breakfast' && ok(r));
-  const chosen = all.filter((r) => BREAKFAST_TYPES.some((b) => st.breakfastTypes.has(b.id) && b.ids.includes(r.id)));
+  const chosen = all.filter((r) => !BREAKFAST_TYPES.some((b) => st.breakfastOff.has(b.id) && b.ids.includes(r.id)));
   return chosen.length ? chosen : all;
 }
 function poolsFor(st) {
@@ -252,7 +252,7 @@ function seasonFactor(r, st) {
   return Math.min(2.5, Math.max(0.35, Math.exp(0.45 * score)));
 }
 /* Karaciğer dostu: Akdeniz tipi — balık, baklagil, sebze, zeytinyağı öne; kırmızı et, tereyağı/krema, kızartma geri */
-const PROCESSED_MEAT = new Set(['schinken (jambon)', 'bratwurst', 'speck (domuz pastırması)']);
+const PROCESSED_MEAT = new Set(['schinken (jambon)', 'bratwurst', 'speck (domuz pastırması)', 'sucuk']);
 const RED_MEAT = new Set(['dana kıyma', 'kuşbaşı dana et']);
 function liverInfo(r) {
   const serves = r.serves || 4;
@@ -331,30 +331,22 @@ function chooseSides(main, st, opts = {}) {
 
 const mainKind = (r) => ['balik', 'tavuk', 'etli', 'baklagil', 'makarna', 'sebze'].find((x) => r.tags.includes(x)) || 'diger';
 
-/* Hafta içi hızlı kahvaltılar dönüşümlü, hafta sonu özenli kahvaltı */
+/* Hafta içi 4 farklı pratik kahvaltı, hafta sonu vakit isteyenler (krep, börek, sofra…) */
 function buildBreakfastWeek(pool, st) {
-  const typeOf = (r) => (BREAKFAST_TYPES.find((x) => x.ids.includes(r.id)) || { id: r.id }).id;
-  const w = (r) => (st.cuisines.has(r.cuisine) || r.cuisine === 'de' ? 3 : 0.4) * seasonFactor(r, st) * diabetesFactor(r, st) * liverFactor(r, st);
-  const pickTypes = (list, k) => {
-    const out = [];
-    for (const ty of shuffle([...new Set(list.map(typeOf))]).slice(0, k)) {
-      out.push(weightedPick(list.filter((r) => typeOf(r) === ty), w));
-    }
-    return out;
-  };
-  const quick = pool.filter((r) => r.time <= 20 && typeOf(r) !== 'klasik');
-  const q = pickTypes(quick.length ? quick : pool, 3);
+  const typeOf = (r) => BREAKFAST_TYPES.find((x) => x.ids.includes(r.id)) || { id: r.id, w: 1 };
+  const w = (r) => (st.cuisines.has(r.cuisine) || r.cuisine === 'de' ? 3 : 0.4) * (r.id === 'lorlu-tost' ? 0.4 : 1) * diabetesFactor(r, st) * liverFactor(r, st)
+    * (r.id === 'vegan-kahvalti' && pool.some((x) => x.id === 'kahvalti-klasik') ? 0.1 : 1);
+  /* k farklı tür seç, her türden bir tarif */
+  const pick = (list, k) => weightedSample([...new Set(list.map(typeOf))], k, (ty) => ty.w)
+    .map((ty) => weightedPick(list.filter((r) => ty.ids ? ty.ids.includes(r.id) : r.id === ty.id), w));
+  const slow = pool.filter((r) => r.time > 20 || typeOf(r).id === 'klasik');
+  const quick = pool.filter((r) => !slow.includes(r));
+  const q = pick(quick.length ? quick : pool, 4);
   const at = (i) => q[i % q.length];
-  const week = [at(0), at(1), at(0), at(2), at(1)];
-  const spread = pool.filter((r) => typeOf(r) === 'klasik');
-  /* Zeytinyağlı (vegan) sofra yalnızca klasik sofra uygun değilse */
-  const klasik = spread.some((r) => r.id === 'kahvalti-klasik') ? spread.filter((r) => r.id === 'kahvalti-klasik') : spread;
-  const hamur = pool.filter((r) => typeOf(r) === 'hamurisi');
+  const week = [at(0), at(1), at(2), at(0), at(3)];
   const rest = pool.filter((r) => !week.includes(r));
-  const any = rest.length ? rest : pool;
-  const sat = hamur.length ? weightedPick(hamur, w) : weightedPick(any, w);
-  const sun = klasik.length ? weightedPick(klasik, w) : weightedPick(any.filter((r) => r !== sat).length ? any.filter((r) => r !== sat) : any, w);
-  return [...week, sat, sun];
+  const we = pick(slow.length ? slow : rest.length ? rest : pool, 2);
+  return [...week, we[0], we[1] || (rest.length ? weightedPick(rest, w) : at(1))];
 }
 
 /* =========================================================
@@ -558,7 +550,7 @@ function serializeState() {
       members: state.members, budgetMin: state.budgetMin, budgetMax: state.budgetMax,
       budgetTouched: state.budgetTouched,
       allergens: [...state.allergens], dislikes: [...state.dislikes], excludeFree: state.excludeFree,
-      equipment: [...state.equipment], taste: state.taste, breakfastTypes: [...state.breakfastTypes],
+      equipment: [...state.equipment], taste: state.taste, breakfastOff: [...state.breakfastOff],
       mustRules: [...state.mustRules], mustFree: state.mustFree,
       plan: pr ? pr.plan.map((d) => ({
         day: d.day, b: d.breakfast && d.breakfast.id, lb: d.lunchbox && d.lunchbox.id,
@@ -606,7 +598,7 @@ function loadState(fromData) {
     state.dislikes = new Set(d.dislikes || []);
     if (Array.isArray(d.equipment)) state.equipment = new Set(d.equipment);
     state.taste = d.taste || null;
-    if (Array.isArray(d.breakfastTypes)) state.breakfastTypes = new Set(d.breakfastTypes);
+    state.breakfastOff = new Set(d.breakfastOff || []);
     state.excludeFree = d.excludeFree || [];
     state.mustRules = new Set(d.mustRules || []);
     state.mustFree = d.mustFree || '';
@@ -748,7 +740,7 @@ const state = {
   allergens: new Set(),
   dislikes: new Set(),
   equipment: new Set(['firin', 'blender', 'tost', 'mikrodalga']),
-  breakfastTypes: new Set(['yumurta', 'menemen', 'tost', 'broetchen', 'hamurisi', 'klasik']),
+  breakfastOff: new Set(),   /* istenmeyen kahvaltı türleri; boşsa hepsi çıkabilir */
   taste: null,         /* { key, liked:[], disliked:[], tagW:{} } — kaydırmalı tat testi */
   excludeFree: [],
   mustRules: new Set(['baklagil2', 'corba1']),
@@ -1014,8 +1006,9 @@ function renderAllChips() {
     state.equipment.has(v) ? state.equipment.delete(v) : state.equipment.add(v);
     renderAllChips();
   }, false);
-  renderChips('#breakfast-chips', BREAKFAST_TYPES.map((b) => [b.id, t(b.label)]), state.breakfastTypes, (v) => {
-    state.breakfastTypes.has(v) ? state.breakfastTypes.delete(v) : state.breakfastTypes.add(v);
+  renderChips('#breakfast-chips', BREAKFAST_TYPES.map((b) => [b.id, t(b.label)]),
+    new Set(BREAKFAST_TYPES.map((b) => b.id).filter((id) => !state.breakfastOff.has(id))), (v) => {
+    state.breakfastOff.has(v) ? state.breakfastOff.delete(v) : state.breakfastOff.add(v);
     renderAllChips();
   }, false);
   renderChips('#must-chips', MUST_RULES.map((r) => [r.id, tMust(r.id)]), state.mustRules, (v) => {

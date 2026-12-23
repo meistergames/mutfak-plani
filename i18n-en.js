@@ -647,3 +647,20 @@ Object.assign(window.I18N.en.recipes, {
   "yan-cacik": { name: "Cacık", steps: ["Grate the cucumber.", "Mix with yogurt, crushed garlic, mint and a little water."] },
   "yan-corba": { name: "Starter: Lentil Soup", steps: ["Fry onion and carrot in olive oil.", "Add lentils and 1 litre of water and cook until soft.", "Blend and season with cumin and salt."] },
 });
+
+/* ---- v16: kahvaltı çeşitleri ---- */
+Object.assign(window.I18N.en.ui, {
+  "Brötchen / ekmek": "Rolls / bread",
+  "Krep / gözleme": "Crêpes / gözleme",
+  "Yulaf / tatlı": "Oats / sweet",
+  "Hepsi açık gelir; yemediklerinizi kapatmanız yeterli.": "Everything is on; just switch off what you do not eat.",
+});
+window.I18N.en.ing['sucuk'] = "sucuk (beef sausage)";
+Object.assign(window.I18N.en.recipes, {
+  "krep": { name: "Crêpes", steps: ["Whisk flour, milk and eggs until smooth and rest for 10 minutes.", "Lightly grease a pan and cook thin crêpes.", "Fill with cheese or jam and roll up."] },
+  "gozleme": { name: "Cheese Gözleme", steps: ["Mix the cheese with parsley.", "Spread over the yufka sheets and fold.", "Brown both sides in a pan.", "Brush with a little butter and serve hot."] },
+  "yumurtali-ekmek": { name: "Savoury French Toast", steps: ["Whisk eggs and milk.", "Dip the bread slices.", "Fry both sides in a little oil.", "Serve with cheese."] },
+  "pisi": { name: "Pişi (Fried Dough)", steps: ["Knead flour, yeast, salt and lukewarm water into a soft dough and let rise for 30 minutes.", "Pull off pieces and flatten.", "Fry both sides in hot oil and drain on kitchen paper.", "Serve with cheese."] },
+  "patatesli-yumurta": { name: "Eggs with Potatoes", steps: ["Dice the potatoes and fry until soft.", "Crack the eggs on top.", "Cook over low heat and serve with bread."] },
+  "sucuklu-yumurta": { name: "Eggs with Sucuk", steps: ["Lightly fry the sucuk slices without oil.", "Crack the eggs on top.", "Cook over low heat and serve with bread."] },
+});
