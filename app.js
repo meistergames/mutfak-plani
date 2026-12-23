@@ -680,7 +680,21 @@ function showView(name) {
   document.querySelectorAll('#header-nav .nav-tab').forEach((t) => {
     t.classList.toggle('is-active', t.dataset.view === name);
   });
+  markBottomNav();
   window.scrollTo({ top: 0 });
+}
+/* Alt menü: hangi düğme etkin */
+function markBottomNav() {
+  const planTab = document.querySelector('.results-tab:not([hidden])');
+  const active = state.view === 'plan'
+    ? (planTab && planTab.dataset.resultsPanel !== 'plan' ? 'shopping' : 'plan')
+    : state.view;
+  document.querySelectorAll('.bn-item').forEach((b) => {
+    b.classList.toggle('is-active', b.dataset.bn === active);
+    b.setAttribute('aria-current', b.dataset.bn === active ? 'page' : 'false');
+  });
+  const v = $('#view-plan');
+  if (v) v.classList.toggle('mode-plan', active === 'plan');
 }
 
 /* ---------- Dil değiştirme ---------- */
@@ -1009,6 +1023,30 @@ function renderResults() {
   const planPanel = $('#panel-plan');
   planPanel.innerHTML = '';
 
+  /* Üstte tek satır: haftalık tutar + bütçe durumu + simge düğmeler */
+  const status = total < r.budgetMin ? ['is-under', t('bütçenin altında')]
+    : total > r.budgetMax ? ['is-over', t('bütçe aşıldı')] : ['is-ok', t('bütçe içinde ✓')];
+  const bar = el('div', 'plan-bar');
+  bar.innerHTML = `
+    <div class="plan-bar-main">
+      <span class="plan-bar-total">${fmtEur(total)}<small>/${t('hafta')}</small></span>
+      <span class="plan-bar-status ${status[0]}">${status[1]}</span>
+    </div>
+    <div class="plan-bar-actions">
+      <button type="button" class="icon-btn" id="pb-regen" data-testid="button-pb-regen" aria-label="${t('Başka bir plan')}" title="${t('Başka bir plan')}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 3.5V8h4.5M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20.5V16h-4.5"/></svg></button>
+      <button type="button" class="icon-btn" id="pb-settings" data-testid="button-pb-settings" aria-label="${t('Ayarları değiştir')}" title="${t('Ayarları değiştir')}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8M4 9V3M12 21v-10M12 7V3M20 21v-6M20 11V3M1.5 13h5M9.5 7h5M17.5 15h5"/></svg></button>
+    </div>`;
+  planPanel.appendChild(bar);
+  bar.querySelector('#pb-regen').addEventListener('click', () => $('#btn-regen').click());
+  bar.querySelector('#pb-settings').addEventListener('click', () => $('#btn-edit-setup').click());
+
+  /* Ayrıntılar (bütçe çubuğu, açıklamalar) katlanmış durur */
+  const details = el('details', 'plan-details');
+  details.innerHTML = `<summary>${t('Ayrıntılar ve notlar')}</summary>`;
+  details.appendChild(el('div', 'plan-details-summary', $('#results-summary').innerHTML));
+
   const barWrap = el('div', 'budget-bar-wrap');
   const spanMax = Math.max(r.budgetMax * 1.12, total * 1.05);
   const bandL = (r.budgetMin / spanMax) * 100;
@@ -1023,7 +1061,8 @@ function renderResults() {
       <div class="budget-range-band" style="left:${bandL}%; width:${Math.max(bandR - bandL, 0.5)}%"></div>
       <div class="budget-fill" style="width:${fillW}%"></div>
     </div>`;
-  planPanel.appendChild(barWrap);
+  details.appendChild(barWrap);
+  planPanel.appendChild(details);
 
   const notes = [];
   if (r.total < r.budgetMin) {
@@ -1049,7 +1088,7 @@ function renderResults() {
   if (state.diet.light) notes.push(tFmt('Diyet modu: haftanın {n} akşam yemeği hafif (sebze, çorba, balık) ağırlıklı.', { n: r.lightCount }));
   if (r.pools && r.pools.dietWideCuisine) notes.push(t('Seçili mutfakta yeterli uygun tarif olmadığı için tüm mutfaklardan seçim yapıldı.'));
   notes.push(t('Yürüyüş ve su önerileri geneldir; doktor sıvı kısıtlaması veya hareket sınırı verdiyse ona uyun.'));
-  if (notes.length) planPanel.appendChild(el('p', 'step-hint', notes.join(' ')));
+  if (notes.length) details.appendChild(el('p', 'step-hint', notes.join(' ')));
 
   /* Günler: soldan sağa kaydırmalı kartlar + gün sekmeleri */
   const dayTabs = el('div', 'day-tabs');
@@ -1319,6 +1358,7 @@ function adjustGuest(dayName, delta) {
 function switchTab(name) {
   document.querySelectorAll('.plan-tabs .nav-tab').forEach((t) => t.classList.toggle('is-active', t.dataset.resultsTab === name));
   document.querySelectorAll('.results-tab').forEach((p) => { p.hidden = p.dataset.resultsPanel !== name; });
+  markBottomNav();
 }
 
 /* ---------- Tarif modalı ---------- */
@@ -1965,6 +2005,20 @@ function renderShareCard() {
     pill.classList.toggle('is-offline', !Sync.online);
   }
 }
+
+/* ---------- Alt menü ---------- */
+document.querySelectorAll('.bn-item').forEach((b) => {
+  b.addEventListener('click', () => {
+    const k = b.dataset.bn;
+    if (k === 'plan' || k === 'shopping') {
+      if (!state.planResult) { toast(t('Önce haftalık planınızı oluşturun.')); showView('home'); return; }
+      showView('plan');
+      switchTab(k === 'plan' ? 'plan' : 'shopping');
+      return;
+    }
+    showView(k);
+  });
+});
 
 /* ---------- Başlat ---------- */
 const restored = loadState();

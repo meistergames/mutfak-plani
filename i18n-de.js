@@ -586,3 +586,18 @@ Object.assign(window.I18N.de.ui, {
   "1,5–2 L su": "1,5–2 L Wasser",
   "Yürüyüş ve su önerileri geneldir; doktor sıvı kısıtlaması veya hareket sınırı verdiyse ona uyun.": "Geh- und Trinkempfehlungen sind allgemein; bei ärztlich verordneter Trinkmengen- oder Bewegungsbeschränkung gilt diese.",
 });
+
+/* ---- v13: sade görünüm ---- */
+Object.assign(window.I18N.de.ui, {
+  "Kurulum": "Einrichtung",
+  "Plan": "Plan",
+  "Liste": "Liste",
+  "Dolap": "Kühlschrank",
+  "Tarifler": "Rezepte",
+  "hafta": "Woche",
+  "bütçenin altında": "unter Budget",
+  "bütçe aşıldı": "Budget überschritten",
+  "bütçe içinde ✓": "im Budget ✓",
+  "Ayrıntılar ve notlar": "Details und Hinweise",
+  "Önce haftalık planınızı oluşturun.": "Erstellen Sie zuerst Ihren Wochenplan.",
+});
