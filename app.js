@@ -559,7 +559,7 @@ function serializeState() {
       })) : null,
       guests: state.guests, guestRecipes: ids(state.guestRecipes),
       lunches: ids(state.extras.lunches), desserts: ids(state.extras.desserts),
-      checked: [...state.checked],
+      checked: [...state.checked], pantry: [...state.pantry],
     };
     return data;
 }
@@ -599,6 +599,7 @@ function loadState(fromData) {
     if (Array.isArray(d.equipment)) state.equipment = new Set(d.equipment);
     state.taste = d.taste || null;
     state.breakfastOff = new Set(d.breakfastOff || []);
+    if (Array.isArray(d.pantry)) state.pantry = new Set(d.pantry.filter((n) => ING[n]));
     state.excludeFree = d.excludeFree || [];
     state.mustRules = new Set(d.mustRules || []);
     state.mustFree = d.mustFree || '';
@@ -822,7 +823,7 @@ function setLang(lang) {
   renderMembers();
   renderAllChips();
   renderFridgeDatalist();
-  renderFridgeChips();
+  renderFridge();
   renderSpecials();
   if (state.planResult) renderResults();
   if (state.pantry.size > 0) suggestFromPantry();
@@ -1783,8 +1784,8 @@ function renderFridgeChips() {
     chip.setAttribute('aria-label', `${tIng(name)} ${t('çıkar')}`);
     chip.addEventListener('click', () => {
       state.pantry.delete(name);
-      renderFridgeChips();
-      if ($('#fridge-results').children.length) suggestFromPantry();
+      renderFridge();
+      saveState();
     });
     c.appendChild(chip);
   });
@@ -1804,7 +1805,43 @@ function addPantryItem() {
   if (!match) { toast(tFmt('"{x}" malzeme listesinde yok. Listeden seçmeyi deneyin.', { x: raw })); return; }
   state.pantry.add(match);
   input.value = '';
+  renderFridge();
+  saveState();
+}
+/* Barkodu olmayan sebze, meyve ve kasap ürünleri: tek dokunuş; bu ay mevsiminde olanlar önde */
+function renderQuickPantry() {
+  const skip = ['dondurulmuş bezelye', 'karışık berry (donmuş)'];
+  const of = (...cats) => Object.keys(ING).filter((n) => cats.includes(ING[n].cat) && !skip.includes(n));
+  const inSeason = (n) => (ING_SEASON[n] && ING_SEASON[n].includes(CUR_MONTH) ? 0 : 1);
+  const groups = [
+    [t('Sebze ve meyve'), of('sebze', 'meyve').sort((a, b) => inSeason(a) - inSeason(b))],
+    [t('Et, balık, yumurta, ekmek'), ['yumurta', 'ekmek', 'dana kıyma', 'kuşbaşı dana et', 'tavuk göğsü', 'tavuk but', 'somon fileto'].filter((n) => ING[n])],
+  ];
+  const host = $('#quick-pantry');
+  host.innerHTML = '';
+  groups.forEach(([title, names]) => {
+    host.appendChild(el('p', 'quick-title', title));
+    const g = el('div', 'chip-group');
+    names.forEach((n) => {
+      const on = state.pantry.has(n);
+      const b = el('button', 'chip' + (on ? ' is-on' : ''), tIng(n));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.setAttribute('data-testid', `quick-${n}`);
+      b.addEventListener('click', () => {
+        state.pantry.has(n) ? state.pantry.delete(n) : state.pantry.add(n);
+        renderFridge();
+        saveState();
+      });
+      g.appendChild(b);
+    });
+    host.appendChild(g);
+  });
+}
+function renderFridge() {
   renderFridgeChips();
+  renderQuickPantry();
+  if ($('#fridge-results').children.length) suggestFromPantry();
 }
 
 function suggestFromPantry() {
@@ -1953,7 +1990,11 @@ document.querySelectorAll('.plan-tabs .nav-tab').forEach((t) => {
 $('#fridge-input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); addPantryItem(); }
 });
-$('#btn-fridge-suggest').addEventListener('click', () => { addPantryItem(); suggestFromPantry(); });
+$('#btn-fridge-suggest').addEventListener('click', () => {
+  addPantryItem();
+  suggestFromPantry();
+  $('#fridge-results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 $('#modal').addEventListener('click', (e) => { if (e.target === $('#modal')) closeModal(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
 
@@ -2119,6 +2160,7 @@ function applyRemoteState(data) {
   renderDiet();
   renderMembers();
   renderAllChips();
+  renderFridge();
   if (state.planResult) {
     renderResults();
     $('[data-view="plan"]').hidden = false;
@@ -2196,6 +2238,7 @@ renderAllChips();
 renderFridgeDatalist();
 renderFridgeChips();
 renderSpecials();
+renderFridge();
 if (state.planResult) {
   renderResults();
   $('[data-view="plan"]').hidden = false;

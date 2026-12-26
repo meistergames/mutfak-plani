@@ -664,3 +664,31 @@ Object.assign(window.I18N.en.recipes, {
   "patatesli-yumurta": { name: "Eggs with Potatoes", steps: ["Dice the potatoes and fry until soft.", "Crack the eggs on top.", "Cook over low heat and serve with bread."] },
   "sucuklu-yumurta": { name: "Eggs with Sucuk", steps: ["Lightly fry the sucuk slices without oil.", "Crack the eggs on top.", "Cook over low heat and serve with bread."] },
 });
+
+/* ---- v17: barkod ---- */
+Object.assign(window.I18N.en.ui, {
+  "Barkod okut": "Scan barcode",
+  "Paketli ürünler için": "For packaged products",
+  "Barkodsuz ürünler": "Products without a barcode",
+  "Sebze ve meyve": "Vegetables and fruit",
+  "Et, balık, yumurta, ekmek": "Meat, fish, eggs, bread",
+  "Işık": "Light",
+  "Bitti": "Done",
+  "Görüntü kaydedilmez ve telefondan çıkmaz. Ürün bilgisi: Open Food Facts (ODbL)": "The image is not saved and never leaves the phone. Product data: Open Food Facts (ODbL)",
+  "Kamera açılıyor…": "Opening camera…",
+  "Bu tarayıcı kamerayı desteklemiyor.": "This browser does not support the camera.",
+  "Kamera izni verilmedi. Telefonun ayarlarından tarayıcı için kamera iznini açın.": "No camera access. Please allow it for the browser in your phone settings.",
+  "Kamera açılamadı.": "The camera could not be opened.",
+  "Barkod okuyucu yüklenemedi. İnternet bağlantınızı kontrol edin.": "The scanner could not be loaded. Check your internet connection.",
+  "Barkodu çerçeveye tutun": "Hold the barcode in the frame",
+  "Sıradaki ürünü tutun": "Scan the next product",
+  "Ürün aranıyor…": "Looking up product…",
+  "Değiştir": "Change",
+  "Ürün bilgisine ulaşılamadı": "Product data unavailable",
+  "Bu hangi malzeme?": "Which ingredient is this?",
+  "Ürün veritabanında yok": "Product not in the database",
+  "Hangi malzeme olarak eklensin?": "Add as which ingredient?",
+  "Seçin…": "Select…",
+  "Ekle": "Add",
+  "Önce malzemeyi seçin.": "Select the ingredient first.",
+});

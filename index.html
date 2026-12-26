@@ -183,6 +183,12 @@
       <h2 data-i18n="Dolaptaki ürünlerle ne yapsak?">Dolaptaki ürünlerle ne yapsak?</h2>
       <p class="step-hint" data-i18n="Elinizdeki malzemeleri girin; dolabınıza en uygun tarifleri eksik malzemeleriyle birlikte önereyim.">Elinizdeki malzemeleri girin; dolabınıza en uygun tarifleri eksik malzemeleriyle birlikte önereyim.</p>
     </div>
+    <div class="scan-row">
+      <button type="button" class="scan-btn" id="btn-scan" data-testid="button-scan">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
+        <span><strong data-i18n="Barkod okut">Barkod okut</strong><small data-i18n="Paketli ürünler için">Paketli ürünler için</small></span>
+      </button>
+    </div>
     <div class="fridge-input-row">
       <div class="field fridge-field">
         <label for="fridge-input" data-i18n="Malzeme ekle">Malzeme ekle</label>
@@ -192,6 +198,10 @@
       <button type="button" class="btn btn-primary" id="btn-fridge-suggest" data-testid="button-fridge-suggest" data-i18n="Yemek Öner">Yemek Öner</button>
     </div>
     <div class="chip-group fridge-chips" id="fridge-chips"></div>
+    <div class="quick-box">
+      <h3 class="chip-group-title" data-i18n="Barkodsuz ürünler">Barkodsuz ürünler</h3>
+      <div id="quick-pantry"></div>
+    </div>
     <div id="fridge-results" class="fridge-results"></div>
   </section>
 
@@ -206,6 +216,23 @@
 </main>
 
 <!-- RECIPE MODAL -->
+
+<!-- ======================= BARKOD OKUYUCU ======================= -->
+<div class="scanner" id="scanner" hidden role="dialog" aria-modal="true" data-i18n-aria="Barkod okut" aria-label="Barkod okut">
+  <video id="scan-video" playsinline muted></video>
+  <div class="scan-top">
+    <button type="button" class="scan-round" id="scan-close" data-i18n-aria="Kapat" aria-label="Kapat">✕</button>
+    <span class="scan-status" id="scan-status" aria-live="polite"></span>
+    <button type="button" class="scan-round" id="scan-torch" data-i18n-aria="Işık" aria-label="Işık" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg></button>
+  </div>
+  <div class="scan-frame" aria-hidden="true"><i></i></div>
+  <div class="scan-bottom">
+    <div id="scan-result" aria-live="polite"></div>
+    <button type="button" class="btn btn-primary btn-lg" id="scan-done" data-i18n="Bitti">Bitti</button>
+    <p class="scan-note" data-i18n="Görüntü kaydedilmez ve telefondan çıkmaz. Ürün bilgisi: Open Food Facts (ODbL)">Görüntü kaydedilmez ve telefondan çıkmaz. Ürün bilgisi: Open Food Facts (ODbL)</p>
+  </div>
+</div>
 
 <!-- ======================= ALT MENÜ (simgeli) ======================= -->
 <nav class="bottom-nav" id="bottom-nav" data-i18n-aria="Ana menü" aria-label="Ana menü">
@@ -253,5 +280,6 @@
 <script src="./i18n-de.js" defer></script>
 <script src="./i18n-en.js" defer></script>
 <script src="./app.js" defer></script>
+<script src="./scanner.js" defer></script>
 </body>
 </html>

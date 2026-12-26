@@ -666,3 +666,31 @@ Object.assign(window.I18N.de.recipes, {
   "patatesli-yumurta": { name: "Eier mit Kartoffeln", steps: ["Kartoffeln klein würfeln und in der Pfanne weich braten.", "Eier darüber schlagen.", "Bei schwacher Hitze stocken lassen, mit Brot servieren."] },
   "sucuklu-yumurta": { name: "Eier mit Sucuk", steps: ["Sucukscheiben ohne Fett leicht anbraten.", "Eier darüber schlagen.", "Bei schwacher Hitze stocken lassen, mit Brot servieren."] },
 });
+
+/* ---- v17: barkod ---- */
+Object.assign(window.I18N.de.ui, {
+  "Barkod okut": "Barcode scannen",
+  "Paketli ürünler için": "Für verpackte Produkte",
+  "Barkodsuz ürünler": "Produkte ohne Barcode",
+  "Sebze ve meyve": "Gemüse und Obst",
+  "Et, balık, yumurta, ekmek": "Fleisch, Fisch, Eier, Brot",
+  "Işık": "Licht",
+  "Bitti": "Fertig",
+  "Görüntü kaydedilmez ve telefondan çıkmaz. Ürün bilgisi: Open Food Facts (ODbL)": "Das Bild wird nicht gespeichert und verlässt das Handy nicht. Produktdaten: Open Food Facts (ODbL)",
+  "Kamera açılıyor…": "Kamera wird geöffnet…",
+  "Bu tarayıcı kamerayı desteklemiyor.": "Dieser Browser unterstützt die Kamera nicht.",
+  "Kamera izni verilmedi. Telefonun ayarlarından tarayıcı için kamera iznini açın.": "Kein Kamerazugriff. Bitte in den Handy-Einstellungen für den Browser erlauben.",
+  "Kamera açılamadı.": "Kamera konnte nicht geöffnet werden.",
+  "Barkod okuyucu yüklenemedi. İnternet bağlantınızı kontrol edin.": "Scanner konnte nicht geladen werden. Bitte Internetverbindung prüfen.",
+  "Barkodu çerçeveye tutun": "Barcode in den Rahmen halten",
+  "Sıradaki ürünü tutun": "Nächstes Produkt scannen",
+  "Ürün aranıyor…": "Produkt wird gesucht…",
+  "Değiştir": "Ändern",
+  "Ürün bilgisine ulaşılamadı": "Produktdaten nicht erreichbar",
+  "Bu hangi malzeme?": "Welche Zutat ist das?",
+  "Ürün veritabanında yok": "Produkt nicht in der Datenbank",
+  "Hangi malzeme olarak eklensin?": "Als welche Zutat hinzufügen?",
+  "Seçin…": "Auswählen…",
+  "Ekle": "Hinzufügen",
+  "Önce malzemeyi seçin.": "Bitte zuerst die Zutat wählen.",
+});

@@ -5,11 +5,12 @@
    ve "telefona kur" özelliğini sağlar.
    Yeni sürüm yayınlanınca CACHE_VERSION artırılmalıdır.
    ========================================================= */
-const CACHE_VERSION = 'mutfak-plani-v12';
+const CACHE_VERSION = 'mutfak-plani-v13';
 const CORE_ASSETS = [
   './',
   './index.html',
   './app.js',
+  './scanner.js',
   './data.js',
   './prices-data.js',
   './i18n-de.js',
